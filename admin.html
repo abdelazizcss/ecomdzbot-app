@@ -433,9 +433,15 @@
         if (Array.isArray(uParsed)) {
           usersData = uParsed.map(item => {
             if (Array.isArray(item)) {
-              const [id, n, flags] = item;
+              const [id, n, flags, jd] = item;
               const st = flags & 3;
-              return { id, n, on: st === 1 ? 1 : 0, cp: st === 2 ? 1 : 0, tu: (flags & 4) ? 1 : 0 };
+              let joined = "";
+              if (typeof jd === "string" && /^\d{6}$/.test(jd)) {
+                joined = `20${jd.slice(0, 2)}-${jd.slice(2, 4)}-${jd.slice(4, 6)}`;
+              } else if (typeof jd === "string") {
+                joined = jd;
+              }
+              return { id, n, on: st === 1 ? 1 : 0, cp: st === 2 ? 1 : 0, tu: (flags & 4) ? 1 : 0, jd: joined };
             }
             return item;
           });
@@ -469,10 +475,11 @@
           const tuColor = u.tu ? "#0f766e" : "#374151";
           const tuLabel = u.tu ? "🎁 استفاد من التجربة" : "🎁 لم يستفد";
           card.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
               <strong style="font-size:14px;">${num}. ${u.n || u.id}</strong>
               <span style="font-size:12px;color:#9ca3af;">🆔 ${u.id}</span>
             </div>
+            ${u.jd ? `<div style="font-size:11px;color:#9ca3af;margin-bottom:8px;">📅 تاريخ الانضمام: ${u.jd}</div>` : `<div style="margin-bottom:6px;"></div>`}
             <div style="display:flex;gap:6px;flex-wrap:wrap;text-align:center;font-size:12px;font-weight:700;color:#fff;">
               <span style="flex:1;padding:7px 8px;border-radius:8px;background:${stColor};">${stLabel}</span>
               <span style="flex:1;padding:7px 8px;border-radius:8px;background:${tuColor};">${tuLabel}</span>
