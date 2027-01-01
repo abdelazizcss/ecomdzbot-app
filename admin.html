@@ -184,8 +184,12 @@
   </p>
 
   <section class="panel" aria-labelledby="users-title">
-    <h2 id="users-title">👥 قائمة المستخدمين (<span id="users-count">0</span>)</h2>
-    <div id="users-list" style="display:grid;gap:10px;margin-top:10px;"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <h2 id="users-title" style="margin:0;">👥 قائمة المستخدمين (<span id="users-count">0</span>)</h2>
+      <button id="admin-refresh-btn" type="button" class="secondary" style="width:auto;min-height:36px;padding:6px 12px;font-size:12px;">🔄 تحديث</button>
+    </div>
+    <p class="status" id="refresh-status" role="status" aria-live="polite" style="margin:0 0 6px;"></p>
+    <div id="users-list" style="display:grid;gap:10px;margin-top:6px;"></div>
   </section>
 
   <section class="panel" aria-labelledby="quick-activate-title">
@@ -449,6 +453,14 @@
         plan: document.getElementById("plan").value
       }, status, button);
     });
+
+    const adminRefreshBtn = document.getElementById("admin-refresh-btn");
+    const refreshStatus = document.getElementById("refresh-status");
+    if (adminRefreshBtn) {
+      adminRefreshBtn.addEventListener("click", () => {
+        sendAdminRequest({ action: "admin_refresh" }, refreshStatus, adminRefreshBtn);
+      });
+    }
 
     const bcTarget = document.getElementById("bc-target");
     const bcText = document.getElementById("bc-text");
