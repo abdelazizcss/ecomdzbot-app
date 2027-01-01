@@ -74,6 +74,36 @@
     a.secondary { border-color: #30343d; background: #1b1e24; color: #e5e7eb; }
     a.disabled { opacity: 0.5; pointer-events: none; }
     .status { min-height: 20px; color: #34d399; text-align: right; font-size: 13px; margin: 0 0 6px; }
+    .pay-grid { display: grid; gap: 10px; margin-top: 8px; }
+    .pay-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #0f1115;
+      border: 1px solid #262a33;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .pay-item.selected {
+      border-color: #2563eb;
+      background: rgba(37, 99, 235, 0.12);
+    }
+    .pay-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .pay-info { flex: 1; text-align: right; }
+    .pay-name { font-size: 14px; font-weight: 700; color: #f3f4f6; }
+    .pay-sub { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+    .pay-check { font-size: 15px; color: #3b82f6; opacity: 0; }
+    .pay-item.selected .pay-check { opacity: 1; }
   </style>
 </head>
 <body>
@@ -118,6 +148,52 @@
       <div class="total-box">
         <span>💰 السعر</span>
         <span class="total-price" id="total-price">500 دج</span>
+      </div>
+
+      <label>💳 طرق الدفع المتوفرة (اختر طريقتك المفضلة)</label>
+      <div class="pay-grid" id="pay-grid">
+        <div class="pay-item selected" data-pay="بريدي موب (BaridiMob)">
+          <div class="pay-icon" style="background:linear-gradient(135deg,#facc15,#eab308);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="3" stroke="#1e3a8a" stroke-width="2"/>
+              <path d="M3 10h18" stroke="#1e3a8a" stroke-width="2"/>
+              <circle cx="8" cy="14.5" r="1.4" fill="#1e3a8a"/>
+              <path d="M12 14.5h5" stroke="#1e3a8a" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="pay-info">
+            <div class="pay-name">بريدي موب — BaridiMob</div>
+            <div class="pay-sub">تحويل سريع ومباشر عبر تطبيق BaridiMob</div>
+          </div>
+          <span class="pay-check">✓</span>
+        </div>
+
+        <div class="pay-item" data-pay="ريدوتباي (RedotPay)">
+          <div class="pay-icon" style="background:linear-gradient(135deg,#ef4444,#b91c1c);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="3" stroke="#fff" stroke-width="2"/>
+              <path d="M9 16V8h4a2.5 2.5 0 0 1 0 5H9m3.2 0L15 16" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="pay-info">
+            <div class="pay-name">ريدوتباي — RedotPay</div>
+            <div class="pay-sub">دفع دولي فوري عبر حساب RedotPay</div>
+          </div>
+          <span class="pay-check">✓</span>
+        </div>
+
+        <div class="pay-item" data-pay="يداً بيد (للقريبين)">
+          <div class="pay-icon" style="background:linear-gradient(135deg,#10b981,#047857);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 12l4-4 4 4m10 0l-4-4-2 2m-4 2l2.5 2.5a2 2 0 0 0 2.8 0L21 12M7 16l-2 2m12-2l2 2" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="pay-info">
+            <div class="pay-name">يداً بيد (للقريبين)</div>
+            <div class="pay-sub">الدفع نقداً مباشرةً عند اللقاء</div>
+          </div>
+          <span class="pay-check">✓</span>
+        </div>
       </div>
 
       <a id="contact-owner" href="https://t.me/EcomDzBotManager">💬 طلب الاشتراك من المالك</a>
@@ -174,13 +250,25 @@
         stMain.innerHTML = '<span class="badge badge-red">🔒 غير مفعّل</span>';
       }
 
+      let selectedPay = "بريدي موب (BaridiMob)";
+      const payItems = document.querySelectorAll(".pay-item");
+      payItems.forEach(item => {
+        item.addEventListener("click", () => {
+          payItems.forEach(p => p.classList.remove("selected"));
+          item.classList.add("selected");
+          selectedPay = item.dataset.pay || selectedPay;
+          updatePlan();
+        });
+      });
+
       function updatePlan() {
         const [days, price] = subPlan.value.split(":").map(Number);
         totalEl.textContent = `${price.toLocaleString("en-US")} دج`;
         contactLink.textContent = `💬 طلب الاشتراك (${price} دج) من المالك`;
         const lines = [
           "مرحباً، أريد الاشتراك الشامل (القنوات + البحث عن المنتجات):",
-          `⏳ المدة: ${days} يوم — ${price} دج`
+          `⏳ المدة: ${days} يوم — ${price} دج`,
+          `💳 طريقة الدفع: ${selectedPay}`
         ];
         if (uid && uid !== "—") lines.push(`🆔 معرّف حسابي: ${uid}`);
         contactLink.href = `https://t.me/EcomDzBotManager?text=${encodeURIComponent(lines.join("\n"))}`;
