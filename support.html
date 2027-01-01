@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0c0e" />
+  <title>الدعم والإبلاغ عن مشكلة — دليل الموردين</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: 22px 14px; background: #0b0c0e; color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    main { max-width: 560px; margin: auto; }
+    header { margin-bottom: 18px; text-align: center; }
+    h1 { margin: 0 0 8px; font-size: 23px; }
+    p, .hint { color: #aab0bb; font-size: 14px; line-height: 1.7; }
+    .card { padding: 18px; border: 1px solid #292d35; border-radius: 16px; background: #131519; }
+    label { display: block; margin: 0 0 7px; color: #d1d5db; font-size: 14px; font-weight: 600; }
+    select, textarea, button, a { width: 100%; min-height: 48px; padding: 12px; border: 1px solid #30343d; border-radius: 12px; background: #0b0c0e; color: #f3f4f6; font: inherit; }
+    textarea { min-height: 130px; resize: vertical; }
+    .field { margin-bottom: 16px; }
+    button, a { display: flex; align-items: center; justify-content: center; border-color: #2563eb; background: #2563eb; color: white; font-weight: 700; text-decoration: none; cursor: pointer; }
+    a.secondary { margin-top: 10px; border-color: #30343d; background: #1b1e24; color: #e5e7eb; }
+    button:disabled { opacity: .65; }
+    .status { min-height: 22px; color: #fca5a5; text-align: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>⚠️ الدعم والإبلاغ</h1>
+      <p>أرسل نوع المشكلة وتفاصيلها الاختيارية مباشرة إلى مالك البوت.</p>
+    </header>
+    <section class="card">
+      <form id="support-form">
+        <div class="field">
+          <label for="reason">نوع المشكلة</label>
+          <select id="reason" required>
+            <option value="connection">📡 مشكلة في الاتصال</option>
+            <option value="slow">🐢 بطء في الرد</option>
+            <option value="other">🔧 مشكلة أخرى</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="details">تفاصيل إضافية — اختياري</label>
+          <textarea id="details" maxlength="1000" placeholder="اشرح المشكلة باختصار..."></textarea>
+          <p class="hint">حتى 1000 حرف. يُسمح بإرسال بلاغ واحد كل دقيقة.</p>
+        </div>
+        <button type="submit">إرسال البلاغ</button>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </form>
+      <a class="secondary" href="./">📁 العودة إلى المجالات التجارية</a>
+    </section>
+  </main>
+  <script>
+    const tg = window.Telegram?.WebApp || null;
+    if (tg) { tg.ready(); tg.expand(); }
+    document.getElementById("support-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const status = document.getElementById("status");
+      const button = event.currentTarget.querySelector("button");
+      if (!tg || !tg.initData || typeof tg.sendData !== "function") {
+        status.textContent = "افتح هذه الصفحة من زر الدعم داخل البوت لإرسال البلاغ.";
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "⏳ جارٍ إرسال البلاغ";
+      tg.sendData(JSON.stringify({
+        action: "support_report",
+        reason: document.getElementById("reason").value,
+        details: document.getElementById("details").value.trim()
+      }));
+    });
+  </script>
+</body>
+</html>

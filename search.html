@@ -81,6 +81,12 @@
       color: #6b7280;
     }
 
+    .hint {
+      margin-top: 6px;
+      color: #9ca3af;
+      font-size: 12px;
+    }
+
     .submit-button,
     .back-link {
       display: flex;
@@ -227,7 +233,7 @@
         status.textContent = "أدخل اسم المنتج الذي تريد البحث عنه.";
         return;
       }
-      if (!tg || typeof tg.sendData !== "function") {
+      if (!tg || !tg.initData || typeof tg.sendData !== "function") {
         status.textContent = "افتح هذه الصفحة من زر البحث داخل البوت لإرسال طلب البحث.";
         return;
       }

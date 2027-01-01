@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0c0e" />
+  <title>بحث عن قنوات — دليل الموردين</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: 22px 14px; background: #0b0c0e; color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    main { max-width: 560px; margin: auto; }
+    header { margin-bottom: 18px; text-align: center; }
+    h1 { margin: 0 0 8px; font-size: 23px; }
+    p { color: #aab0bb; font-size: 14px; line-height: 1.7; }
+    .card { padding: 18px; border: 1px solid #292d35; border-radius: 16px; background: #131519; }
+    label { display: block; margin: 0 0 7px; color: #d1d5db; font-size: 14px; font-weight: 600; }
+    select, button, a { width: 100%; min-height: 48px; padding: 12px; border: 1px solid #30343d; border-radius: 12px; background: #0b0c0e; color: #f3f4f6; font: inherit; }
+    button, a { display: flex; align-items: center; justify-content: center; margin-top: 10px; border-color: #2563eb; background: #2563eb; color: white; font-weight: 700; text-decoration: none; cursor: pointer; }
+    a { border-color: #30343d; background: #1b1e24; color: #e5e7eb; }
+    button:disabled { opacity: .65; }
+    .status { min-height: 22px; color: #fca5a5; text-align: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>📢 البحث عن قنوات الموردين</h1>
+      <p>اختر المجال ليبحث البوت عن القنوات الجزائرية ويرسل النتائج في محادثتك.</p>
+    </header>
+    <section class="card">
+      <label for="category">المجال التجاري</label>
+      <select id="category"></select>
+      <button id="search" type="button">عرض القنوات</button>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+    <a href="./">📁 جميع المجالات</a>
+  </main>
+  <script>
+    const tg = window.Telegram?.WebApp || null;
+    if (tg) { tg.ready(); tg.expand(); }
+    const fallbackCategories = [
+      { name: "إكسسوارات الهواتف", kw: "هواتف" }, { name: "ملابس", kw: "ملابس" },
+      { name: "ساعات", kw: "ساعات" }, { name: "تجميل وعطور", kw: "تجميل" },
+      { name: "حقائب", kw: "الحقائب" }, { name: "أحذية", kw: "أحذية" },
+      { name: "استيراد", kw: "الاستيراد" }, { name: "Sport", kw: "sport" },
+      { name: "سيارات", kw: "سيارات" }, { name: "إلكترونيات", kw: "إلكترونيات" },
+      { name: "أدوات الشبه طبي", kw: "ادوات الشبه طبي" }, { name: "متنوعة", kw: "متنوعة" },
+      { name: "إكسسوارات نسائية", kw: "اكسسوارات نسائية" }
+    ];
+    let categories = fallbackCategories;
+    try {
+      const encoded = new URLSearchParams(window.location.search).get("d");
+      if (encoded) {
+        const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+        const parsed = JSON.parse(new TextDecoder().decode(bytes));
+        if (Array.isArray(parsed) && parsed.length) categories = parsed;
+      }
+    } catch {
+      categories = fallbackCategories;
+    }
+    const select = document.getElementById("category");
+    for (const item of categories) {
+      if (typeof item.kw !== "string" || typeof item.name !== "string") continue;
+      const option = document.createElement("option");
+      option.value = item.kw;
+      option.textContent = item.name;
+      select.appendChild(option);
+    }
+    const chosen = new URLSearchParams(window.location.search).get("category");
+    if (chosen && categories.some(item => item.kw === chosen)) select.value = chosen;
+    document.getElementById("search").addEventListener("click", event => {
+      const status = document.getElementById("status");
+      if (!tg || !tg.initData || typeof tg.sendData !== "function") {
+        status.textContent = "افتح صفحة البحث من داخل Telegram لإرسال الطلب.";
+        return;
+      }
+      event.currentTarget.disabled = true;
+      event.currentTarget.textContent = "⏳ جارٍ البحث";
+      tg.sendData(JSON.stringify({ action: "cat", keyword: select.value }));
+    });
+  </script>
+</body>
+</html>

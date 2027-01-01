@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0c0e" />
+  <title>الإبلاغ عن نتيجة — دليل الموردين</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: 22px 14px; background: #0b0c0e; color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    main { max-width: 560px; margin: auto; }
+    header { margin-bottom: 18px; text-align: center; }
+    h1 { margin: 0 0 8px; font-size: 23px; }
+    p { color: #aab0bb; font-size: 14px; line-height: 1.7; }
+    .card { padding: 18px; border: 1px solid #292d35; border-radius: 16px; background: #131519; }
+    label { display: block; margin: 0 0 7px; color: #d1d5db; font-size: 14px; font-weight: 600; }
+    input, button, a { width: 100%; min-height: 48px; padding: 12px; border: 1px solid #30343d; border-radius: 12px; background: #0b0c0e; color: #f3f4f6; font: inherit; }
+    button, a { display: flex; align-items: center; justify-content: center; margin-top: 10px; border-color: #2563eb; background: #2563eb; color: white; font-weight: 700; text-decoration: none; cursor: pointer; }
+    a { border-color: #30343d; background: #1b1e24; color: #e5e7eb; }
+    button:disabled { opacity: .65; }
+    .status { min-height: 22px; color: #fca5a5; text-align: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>🚫 الإبلاغ عن نتيجة</h1>
+      <p>اكتب رقم النتيجة الظاهر في نتائج البحث. سيتحقق البوت منها قبل اتخاذ أي إجراء.</p>
+    </header>
+    <section class="card">
+      <label for="result-number">رقم النتيجة (من 1 إلى 20)</label>
+      <input id="result-number" type="number" min="1" max="20" step="1" required />
+      <button id="submit" type="button">إرسال البلاغ للتحقق</button>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+    <a href="./">📁 العودة إلى المجالات التجارية</a>
+  </main>
+  <script>
+    const tg = window.Telegram?.WebApp || null;
+    if (tg) { tg.ready(); tg.expand(); }
+    document.getElementById("submit").addEventListener("click", event => {
+      const status = document.getElementById("status");
+      const number = Number(document.getElementById("result-number").value);
+      if (!Number.isSafeInteger(number) || number < 1 || number > 20) {
+        status.textContent = "أدخل رقماً صحيحاً بين 1 و20.";
+        return;
+      }
+      if (!tg || !tg.initData || typeof tg.sendData !== "function") {
+        status.textContent = "افتح صفحة البلاغ من نتائج البحث داخل البوت.";
+        return;
+      }
+      event.currentTarget.disabled = true;
+      event.currentTarget.textContent = "⏳ جارٍ التحقق";
+      tg.sendData(JSON.stringify({ action: "report_product_result", result_number: number }));
+    });
+  </script>
+</body>
+</html>

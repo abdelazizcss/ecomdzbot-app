@@ -116,6 +116,7 @@
       margin-bottom: 10px;
       transition: transform 0.12s ease, background-color 0.12s ease;
       user-select: none;
+      text-decoration: none;
     }
     .full-btn:active {
       transform: scale(0.98);
@@ -148,7 +149,12 @@
 
   <div class="grid" id="cat-grid"></div>
 
-  <button class="full-btn" id="suggest-btn">💡 اقتراح مجال جديد</button>
+  <a class="full-btn" href="./search.html">🔎 البحث عن المنتجات</a>
+  <a class="full-btn" href="./suggest.html?type=category">💡 اقتراح مجال أو قنوات</a>
+  <a class="full-btn" href="./account.html">💳 حسابي واشتراكي</a>
+  <a class="full-btn" href="./support.html">⚠️ الدعم والإبلاغ عن مشكلة</a>
+  <a class="full-btn" href="./groups.html">👥 مجموعاتي</a>
+  <a class="full-btn" href="./post.html">📝 إنشاء منشور للبيع</a>
 
   <script>
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -202,31 +208,28 @@
       const isLastOdd = isOdd && idx === categories.length - 1;
       el.className = isLastOdd ? "card full-span" : "card";
 
-      if (isLastOdd) {
-        el.innerHTML = `
-          <span class="card-icon">${cat.icon}</span>
-          <span class="card-title">${cat.name} (${cat.count})</span>
-        `;
-      } else {
-        el.innerHTML = `
-          <div class="card-icon">${cat.icon}</div>
-          <div class="card-title">${cat.name}</div>
-          <div class="card-count">(${cat.count})</div>
-        `;
+      const icon = document.createElement(isLastOdd ? "span" : "div");
+      icon.className = "card-icon";
+      icon.textContent = cat.icon || "📂";
+      const title = document.createElement(isLastOdd ? "span" : "div");
+      title.className = "card-title";
+      title.textContent = isLastOdd ? `${cat.name} (${cat.count})` : cat.name;
+      el.append(icon, title);
+      if (!isLastOdd) {
+        const count = document.createElement("div");
+        count.className = "card-count";
+        count.textContent = `(${cat.count})`;
+        el.appendChild(count);
       }
 
       el.addEventListener("click", () => {
-        if (tg) {
+        if (tg && tg.initData && typeof tg.sendData === "function") {
           tg.sendData(JSON.stringify({ action: "cat", keyword: cat.kw }));
+        } else {
+          window.location.href = `./channels.html?category=${encodeURIComponent(cat.kw)}`;
         }
       });
       grid.appendChild(el);
-    });
-
-    document.getElementById("suggest-btn").addEventListener("click", () => {
-      if (tg) {
-        tg.sendData(JSON.stringify({ action: "suggest_cat" }));
-      }
     });
   </script>
 </body>
