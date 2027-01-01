@@ -30,13 +30,33 @@
     <section class="card">
       <button id="show-account" type="button">عرض حالة حسابي في المحادثة</button>
       <p class="status" id="status" role="status" aria-live="polite"></p>
-      <a href="https://t.me/EcomDzBotManager">💬 التواصل مع المالك للاشتراك</a>
+      <label for="plan">اختر الباقة التي تريد الاستفسار عنها</label>
+      <select id="plan">
+        <option value="channels:60:600">📢 دليل القنوات — 60 يوماً، 600 دج</option>
+        <option value="channels:90:800">📢 دليل القنوات — 90 يوماً، 800 دج</option>
+        <option value="channels:120:1000">📢 دليل القنوات — 120 يوماً، 1000 دج</option>
+        <option value="products:60:400">🔍 البحث عن المنتجات — 60 يوماً، 400 دج</option>
+        <option value="products:90:600">🔍 البحث عن المنتجات — 90 يوماً، 600 دج</option>
+        <option value="products:120:800">🔍 البحث عن المنتجات — 120 يوماً، 800 دج</option>
+      </select>
+      <a id="contact-owner" href="https://t.me/EcomDzBotManager">💬 طلب الاشتراك من المالك</a>
       <a class="secondary" href="./">📁 العودة إلى المجالات التجارية</a>
     </section>
   </main>
   <script>
     const tg = window.Telegram?.WebApp || null;
     if (tg) { tg.ready(); tg.expand(); }
+    const planSelect = document.getElementById("plan");
+    const contactLink = document.getElementById("contact-owner");
+    function updateContactLink() {
+      const [kind, days, price] = planSelect.value.split(":");
+      const service = kind === "channels" ? "دليل القنوات" : "البحث عن المنتجات";
+      const id = tg?.initDataUnsafe?.user?.id;
+      const message = `مرحباً، أريد الاشتراك في (${service}):\nالمدة: ${days} يوم — ${price} دج${id ? `\nمعرّف حسابي: ${id}` : ""}`;
+      contactLink.href = `https://t.me/EcomDzBotManager?text=${encodeURIComponent(message)}`;
+    }
+    planSelect.addEventListener("change", updateContactLink);
+    updateContactLink();
     document.getElementById("show-account").addEventListener("click", event => {
       const status = document.getElementById("status");
       if (!tg || !tg.initData || typeof tg.sendData !== "function") {
