@@ -193,6 +193,11 @@
     <p class="status" id="overview-status" role="status" aria-live="polite"></p>
   </section>
 
+  <section class="panel" aria-labelledby="users-title">
+    <h2 id="users-title">👥 قائمة المستخدمين (<span id="users-count">0</span>)</h2>
+    <div id="users-list" style="display:grid;gap:10px;margin-top:10px;"></div>
+  </section>
+
   <section class="panel" aria-labelledby="add-title">
     <h2 id="add-title">➕ إضافة اشتراك لمستخدم</h2>
     <form id="add-form">
@@ -382,6 +387,67 @@
         option.value = category.kw;
         option.textContent = category.name;
         select.appendChild(option);
+      }
+    }
+
+    let usersData = [];
+    try {
+      const encodedUsers = new URLSearchParams(window.location.search).get("u");
+      if (encodedUsers) {
+        const uBytes = Uint8Array.from(atob(encodedUsers), c => c.charCodeAt(0));
+        const uParsed = JSON.parse(new TextDecoder().decode(uBytes));
+        if (Array.isArray(uParsed)) usersData = uParsed;
+      }
+    } catch {}
+
+    const usersCountEl = document.getElementById("users-count");
+    const usersListEl = document.getElementById("users-list");
+    if (usersCountEl) usersCountEl.textContent = String(usersData.length);
+    if (usersListEl) {
+      if (!usersData.length) {
+        usersListEl.innerHTML = '<div class="hint" style="text-align:center;">لا يوجد مستخدمون مسجلون بعد.</div>';
+      } else {
+        usersData.forEach(u => {
+          const card = document.createElement("div");
+          card.style.cssText = "background:#0f1115;border:1px solid #252830;border-radius:12px;padding:12px;";
+          const stBadge = u.on ? "🟢 مفعّل" : (u.tr ? "🎁 تجربة" : "🔴 موقوف");
+          const prodBadge = u.pr ? "🔍 مفعّل" : "🔍 موقوف";
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:14px;">${u.n || u.id}</strong>
+              <span style="font-size:12px;color:#9ca3af;">🆔 ${u.id}</span>
+            </div>
+            <div style="font-size:12px;color:#d1d5db;margin-bottom:8px;">
+              📢 القنوات: ${stBadge} &nbsp;|&nbsp; ${prodBadge}
+            </div>
+          `;
+          const btnRow = document.createElement("div");
+          btnRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+          const b1 = document.createElement("button");
+          b1.type = "button";
+          b1.textContent = u.on ? "🔴 إيقاف" : "🟢 تفعيل 60ي";
+          b1.style.cssText = "flex:1;padding:8px;font-size:12px;";
+          b1.onclick = () => sendAdminRequest(
+            u.on ? { action: "admin_manage", target_id: String(u.id), op: "revoke" }
+                 : { action: "admin_manage", target_id: String(u.id), op: "activate", days: 60 },
+            document.getElementById("overview-status"),
+            b1
+          );
+          const b2 = document.createElement("button");
+          b2.type = "button";
+          b2.className = "secondary";
+          b2.textContent = "🎁 تجربة";
+          b2.style.cssText = "flex:1;padding:8px;font-size:12px;";
+          b2.onclick = () => sendAdminRequest(
+            { action: "admin_manage", target_id: String(u.id), op: "trial" },
+            document.getElementById("overview-status"),
+            b2
+          );
+          btnRow.appendChild(b1);
+          btnRow.appendChild(b2);
+          card.appendChild(btnRow);
+          usersListEl.appendChild(card);
+        });
       }
     }
 
