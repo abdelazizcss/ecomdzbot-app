@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>تخفيض حتى 50% — دليل الموردين</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: #0b0c0e;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: 18px 14px 28px;
+      min-height: 100vh;
+    }
+    .header { text-align: center; margin-bottom: 16px; }
+    .header h1 { font-size: 21px; margin-bottom: 6px; }
+    .header p { font-size: 13px; color: #9ca3af; line-height: 1.6; }
+    .card {
+      background: #131519;
+      border: 1px solid #252830;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    label { display: block; font-size: 13px; color: #d1d5db; margin-bottom: 8px; font-weight: 600; }
+    select, textarea {
+      width: 100%;
+      background: #0f1115;
+      color: #f3f4f6;
+      border: 1px solid #2b303a;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      margin-bottom: 14px;
+      font-family: inherit;
+    }
+    textarea { min-height: 115px; resize: vertical; }
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      background: #2563eb;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.98); }
+    .status { min-height: 20px; text-align: center; font-size: 13px; color: #fca5a5; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="badge">🎁 عرض خاص</span>
+    <h1>تخفيض يصل إلى 50%</h1>
+    <p>اقترح قنوات جزائرية نشطة غير موجودة في الدليل، وعند اعتمادها تحصل على تخفيض يصل إلى 50% على اشتراكك.</p>
+  </div>
+
+  <div class="card">
+    <label for="cat">المجال التجاري</label>
+    <select id="cat"></select>
+
+    <label for="channels">روابط أو معرّفات القنوات (@channel)</label>
+    <textarea id="channels" placeholder="مثال:&#10;@channel_one&#10;https://t.me/channel_two"></textarea>
+
+    <button id="send">🎁 إرسال القنوات للحصول على التخفيض</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const categories = [
+      { label: "📱 إكسسوارات الهواتف", kw: "هواتف" },
+      { label: "👕 ملابس", kw: "ملابس" },
+      { label: "⌚ ساعات", kw: "ساعات" },
+      { label: "💄 تجميل وعطور", kw: "تجميل" },
+      { label: "👜 حقائب", kw: "الحقائب" },
+      { label: "👟 أحذية", kw: "أحذية" },
+      { label: "🚢 استيراد", kw: "الاستيراد" },
+      { label: "⚽ Sport", kw: "sport" },
+      { label: "🚗 سيارات", kw: "سيارات" },
+      { label: "💻 إلكترونيات", kw: "إلكترونيات" },
+      { label: "🧰 أدوات الشبه طبي", kw: "ادوات الشبه طبي" },
+      { label: "🛍️ متنوعة", kw: "متنوعة" },
+      { label: "💍 إكسسوارات نسائية", kw: "اكسسوارات نسائية" }
+    ];
+
+    const select = document.getElementById("cat");
+    categories.forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c.kw;
+      opt.textContent = c.label;
+      select.appendChild(opt);
+    });
+
+    document.getElementById("send").addEventListener("click", event => {
+      const status = document.getElementById("status");
+      const text = document.getElementById("channels").value.trim();
+      if (!text) {
+        status.textContent = "يرجى إدخال رابط أو معرّف قناة واحدة على الأقل.";
+        return;
+      }
+      if (!tg || typeof tg.sendData !== "function") {
+        status.textContent = "افتح هذه الصفحة من داخل Telegram لإرسال الطلب.";
+        return;
+      }
+      event.currentTarget.disabled = true;
+      event.currentTarget.textContent = "⏳ جارٍ التحقق والإرسال...";
+      tg.sendData(JSON.stringify({
+        action: "suggest_channels",
+        category: select.value,
+        suggestion: text
+      }));
+    });
+  </script>
+</body>
+</html>
