@@ -410,25 +410,18 @@
         usersData.forEach(u => {
           const card = document.createElement("div");
           card.style.cssText = "background:#0f1115;border:1px solid #252830;border-radius:12px;padding:12px;";
-          const stBadge = u.on ? "🟢 مفعّل" : (u.tr ? "🎁 تجربة" : "🔴 موقوف");
-          const prodBadge = u.pr ? "🟢 مفعّل" : "🔴 موقوف";
-          const trialUsedBadge = u.tu ? "استفاد ✅" : "لم يستفد";
           card.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
               <strong style="font-size:14px;">${u.n || u.id}</strong>
               <span style="font-size:12px;color:#9ca3af;">🆔 ${u.id}</span>
-            </div>
-            <div style="font-size:12px;color:#d1d5db;margin-bottom:8px;line-height:1.6;">
-              📢 القنوات: ${stBadge} &nbsp;|&nbsp; 🔍 المنتجات: ${prodBadge}<br/>
-              🎁 التجربة المجانية: ${trialUsedBadge}
             </div>
           `;
           const btnRow = document.createElement("div");
           btnRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
           const b1 = document.createElement("button");
           b1.type = "button";
-          b1.textContent = u.on ? "📢 إيقاف القنوات" : "📢 تفعيل القنوات";
-          b1.style.cssText = "flex:1;padding:8px;font-size:12px;";
+          b1.textContent = u.on ? "📢 القنوات ✓" : "📢 القنوات ✕";
+          b1.style.cssText = `flex:1;padding:8px;font-size:12px;background:${u.on ? "#16a34a" : "#dc2626"};`;
           b1.onclick = () => sendAdminRequest(
             u.on ? { action: "admin_manage", target_id: String(u.id), op: "revoke" }
                  : { action: "admin_manage", target_id: String(u.id), op: "activate", days: 60 },
@@ -437,8 +430,8 @@
           );
           const bProd = document.createElement("button");
           bProd.type = "button";
-          bProd.textContent = u.pr ? "🔍 إيقاف المنتجات" : "🔍 تفعيل المنتجات";
-          bProd.style.cssText = "flex:1;padding:8px;font-size:12px;";
+          bProd.textContent = u.pr ? "🔍 المنتجات ✓" : "🔍 المنتجات ✕";
+          bProd.style.cssText = `flex:1;padding:8px;font-size:12px;background:${u.pr ? "#16a34a" : "#dc2626"};`;
           bProd.onclick = () => sendAdminRequest(
             u.pr ? { action: "admin_manage", target_id: String(u.id), op: "prod_revoke" }
                  : { action: "admin_manage", target_id: String(u.id), op: "prod_activate", days: 60 },
