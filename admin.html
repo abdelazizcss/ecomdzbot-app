@@ -183,19 +183,45 @@
     القوائم التفصيلية تُرسل إلى المحادثة عند طلبها.
   </p>
 
-  <section class="panel" aria-labelledby="overview-title">
-    <h2 id="overview-title">📊 المعلومات والتقارير</h2>
-    <div class="actions">
-      <button class="secondary" type="button" data-action="admin_summary">👥 عرض لوحة المستخدمين</button>
-      <button class="secondary" type="button" data-action="admin_active">🟢 عرض المستخدمين النشطين</button>
-      <button class="secondary" type="button" data-action="admin_stats">📈 إحصائيات البوت</button>
-    </div>
-    <p class="status" id="overview-status" role="status" aria-live="polite"></p>
-  </section>
-
   <section class="panel" aria-labelledby="users-title">
     <h2 id="users-title">👥 قائمة المستخدمين (<span id="users-count">0</span>)</h2>
     <div id="users-list" style="display:grid;gap:10px;margin-top:10px;"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="quick-activate-title">
+    <h2 id="quick-activate-title">✅ تفعيل الاشتراكات</h2>
+    <div class="field">
+      <label for="act-user">اختر المستخدم</label>
+      <select id="act-user">
+        <option value="">— اختر مستخدماً —</option>
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+      <div class="field" style="margin:0;">
+        <label for="act-ch-plan">📢 دليل القنوات</label>
+        <select id="act-ch-plan">
+          <option value="0:0">بدون (0 دج)</option>
+          <option value="60:600" selected>60 يوم — 600 دج</option>
+          <option value="90:800">90 يوم — 800 دج</option>
+          <option value="120:1000">120 يوم — 1000 دج</option>
+        </select>
+      </div>
+      <div class="field" style="margin:0;">
+        <label for="act-prod-plan">🔍 بحث المنتجات</label>
+        <select id="act-prod-plan">
+          <option value="0:0" selected>بدون (0 دج)</option>
+          <option value="60:400">60 يوم — 400 دج</option>
+          <option value="90:600">90 يوم — 600 دج</option>
+          <option value="120:800">120 يوم — 800 دج</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.28);display:flex;justify-content:space-between;align-items:center;font-weight:700;">
+      <span>💰 الإجمالي</span>
+      <span id="act-total-price" style="color:#34d399;font-size:18px;">600 دج</span>
+    </div>
+    <button id="act-submit" type="button" style="margin-top:12px;background:#16a34a;">✅ تفعيل الاشتراك</button>
+    <p class="status" id="act-status" role="status" aria-live="polite"></p>
   </section>
 
   <section class="panel" aria-labelledby="add-title">
@@ -402,6 +428,13 @@
 
     const usersCountEl = document.getElementById("users-count");
     const usersListEl = document.getElementById("users-list");
+    const actUserSelect = document.getElementById("act-user");
+    const actChPlan = document.getElementById("act-ch-plan");
+    const actProdPlan = document.getElementById("act-prod-plan");
+    const actTotalEl = document.getElementById("act-total-price");
+    const actSubmit = document.getElementById("act-submit");
+    const actStatus = document.getElementById("act-status");
+
     if (usersCountEl) usersCountEl.textContent = String(usersData.length);
     if (usersListEl) {
       if (!usersData.length) {
@@ -410,59 +443,68 @@
         usersData.forEach(u => {
           const card = document.createElement("div");
           card.style.cssText = "background:#0f1115;border:1px solid #252830;border-radius:12px;padding:12px;";
+          const chColor = u.on ? "#16a34a" : "#dc2626";
+          const chLabel = u.on ? "📢 القنوات ✓" : "📢 القنوات ✕";
+          const prColor = u.pr ? "#16a34a" : "#dc2626";
+          const prLabel = u.pr ? "🔍 المنتجات ✓" : "🔍 المنتجات ✕";
+          const tuColor = u.tu ? "#0f766e" : "#374151";
+          const tuLabel = u.tu ? "🎁 استفاد" : "🎁 لم يستفد";
           card.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
               <strong style="font-size:14px;">${u.n || u.id}</strong>
               <span style="font-size:12px;color:#9ca3af;">🆔 ${u.id}</span>
             </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;text-align:center;font-size:12px;font-weight:700;color:#fff;">
+              <span style="flex:1;padding:7px 8px;border-radius:8px;background:${chColor};">${chLabel}</span>
+              <span style="flex:1;padding:7px 8px;border-radius:8px;background:${prColor};">${prLabel}</span>
+              <span style="flex:1;padding:7px 8px;border-radius:8px;background:${tuColor};">${tuLabel}</span>
+            </div>
           `;
-          const btnRow = document.createElement("div");
-          btnRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
-          const b1 = document.createElement("button");
-          b1.type = "button";
-          b1.textContent = u.on ? "📢 القنوات ✓" : "📢 القنوات ✕";
-          b1.style.cssText = `flex:1;padding:8px;font-size:12px;background:${u.on ? "#16a34a" : "#dc2626"};`;
-          b1.onclick = () => sendAdminRequest(
-            u.on ? { action: "admin_manage_user", target_id: Number(u.id), operation: "channel_revoke" }
-                 : { action: "admin_manage_user", target_id: Number(u.id), operation: "channel_menu" },
-            document.getElementById("overview-status"),
-            b1
-          );
-          const bProd = document.createElement("button");
-          bProd.type = "button";
-          bProd.textContent = u.pr ? "🔍 المنتجات ✓" : "🔍 المنتجات ✕";
-          bProd.style.cssText = `flex:1;padding:8px;font-size:12px;background:${u.pr ? "#16a34a" : "#dc2626"};`;
-          bProd.onclick = () => sendAdminRequest(
-            u.pr ? { action: "admin_manage_user", target_id: Number(u.id), operation: "product_revoke" }
-                 : { action: "admin_manage_user", target_id: Number(u.id), operation: "product_menu" },
-            document.getElementById("overview-status"),
-            bProd
-          );
-          const b2 = document.createElement("button");
-          b2.type = "button";
-          b2.className = "secondary";
-          b2.textContent = u.tu ? "🎁✅ تجربة" : "🎁 تجربة";
-          b2.style.cssText = "flex:1;padding:8px;font-size:12px;";
-          b2.onclick = () => sendAdminRequest(
-            { action: "admin_manage_user", target_id: Number(u.id), operation: "trial" },
-            document.getElementById("overview-status"),
-            b2
-          );
-          btnRow.appendChild(b1);
-          btnRow.appendChild(bProd);
-          btnRow.appendChild(b2);
-          card.appendChild(btnRow);
           usersListEl.appendChild(card);
+
+          if (actUserSelect) {
+            const opt = document.createElement("option");
+            opt.value = String(u.id);
+            opt.textContent = `${u.n || u.id} (${u.id})`;
+            actUserSelect.appendChild(opt);
+          }
         });
       }
     }
 
-    document.querySelectorAll("[data-action]").forEach(button => {
-      button.addEventListener("click", () => {
-        const status = document.getElementById("overview-status");
-        sendAdminRequest({ action: button.dataset.action }, status, button);
+    function updateActTotal() {
+      const [, chPrice] = actChPlan.value.split(":").map(Number);
+      const [, prodPrice] = actProdPlan.value.split(":").map(Number);
+      const total = chPrice + prodPrice;
+      actTotalEl.textContent = `${total.toLocaleString("en-US")} دج`;
+      actSubmit.disabled = total === 0;
+    }
+    if (actChPlan && actProdPlan) {
+      actChPlan.addEventListener("change", updateActTotal);
+      actProdPlan.addEventListener("change", updateActTotal);
+      updateActTotal();
+    }
+    if (actSubmit) {
+      actSubmit.addEventListener("click", () => {
+        const targetId = Number(actUserSelect.value);
+        if (!targetId) {
+          actStatus.textContent = "⚠️ اختر مستخدماً من القائمة أولاً.";
+          return;
+        }
+        const [chDays] = actChPlan.value.split(":").map(Number);
+        const [prodDays] = actProdPlan.value.split(":").map(Number);
+        if (chDays === 0 && prodDays === 0) {
+          actStatus.textContent = "⚠️ اختر عرضاً واحداً على الأقل.";
+          return;
+        }
+        actStatus.textContent = "";
+        sendAdminRequest(
+          { action: "admin_activate_both", target_id: targetId, ch_days: chDays, prod_days: prodDays },
+          actStatus,
+          actSubmit
+        );
       });
-    });
+    }
 
     document.getElementById("add-form").addEventListener("submit", event => {
       event.preventDefault();
