@@ -224,6 +224,29 @@
     <p class="status" id="act-status" role="status" aria-live="polite"></p>
   </section>
 
+  <section class="panel" aria-labelledby="pause-title">
+    <h2 id="pause-title">⏸️ توقيف / استئناف الاشتراك مؤقتاً</h2>
+    <div class="field">
+      <label for="pr-user">اختر المستخدم</label>
+      <select id="pr-user">
+        <option value="">— اختر مستخدماً —</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="pr-service">الخدمة</label>
+      <select id="pr-service">
+        <option value="both">🔄 القنوات والمنتجات معاً</option>
+        <option value="channels">📢 دليل القنوات فقط</option>
+        <option value="products">🔍 بحث المنتجات فقط</option>
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+      <button id="pr-pause" type="button" style="background:#d97706;">⏸️ توقيف مؤقت</button>
+      <button id="pr-resume" type="button" style="background:#16a34a;">▶️ استئناف</button>
+    </div>
+    <p class="status" id="pr-status" role="status" aria-live="polite"></p>
+  </section>
+
   <section class="panel" aria-labelledby="add-title">
     <h2 id="add-title">➕ إضافة اشتراك لمستخدم</h2>
     <form id="add-form">
@@ -434,6 +457,11 @@
     const actTotalEl = document.getElementById("act-total-price");
     const actSubmit = document.getElementById("act-submit");
     const actStatus = document.getElementById("act-status");
+    const prUserSelect = document.getElementById("pr-user");
+    const prServiceSelect = document.getElementById("pr-service");
+    const prPauseBtn = document.getElementById("pr-pause");
+    const prResumeBtn = document.getElementById("pr-resume");
+    const prStatus = document.getElementById("pr-status");
 
     if (usersCountEl) usersCountEl.textContent = String(usersData.length);
     if (usersListEl) {
@@ -443,10 +471,10 @@
         usersData.forEach(u => {
           const card = document.createElement("div");
           card.style.cssText = "background:#0f1115;border:1px solid #252830;border-radius:12px;padding:12px;";
-          const chColor = u.on ? "#16a34a" : "#dc2626";
-          const chLabel = u.on ? "📢 القنوات ✓" : "📢 القنوات ✕";
-          const prColor = u.pr ? "#16a34a" : "#dc2626";
-          const prLabel = u.pr ? "🔍 المنتجات ✓" : "🔍 المنتجات ✕";
+          const chColor = u.on ? "#16a34a" : (u.cp ? "#d97706" : "#dc2626");
+          const chLabel = u.on ? "📢 القنوات ✓" : (u.cp ? "📢 موقوف مؤقتاً" : "📢 القنوات ✕");
+          const prColor = u.pr ? "#16a34a" : (u.pp ? "#d97706" : "#dc2626");
+          const prLabel = u.pr ? "🔍 المنتجات ✓" : (u.pp ? "🔍 موقوف مؤقتاً" : "🔍 المنتجات ✕");
           const tuColor = u.tu ? "#0f766e" : "#374151";
           const tuLabel = u.tu ? "🎁 استفاد" : "🎁 لم يستفد";
           card.innerHTML = `
@@ -468,8 +496,41 @@
             opt.textContent = `${u.n || u.id} (${u.id})`;
             actUserSelect.appendChild(opt);
           }
+          if (prUserSelect) {
+            const opt2 = document.createElement("option");
+            opt2.value = String(u.id);
+            opt2.textContent = `${u.n || u.id} (${u.id})`;
+            prUserSelect.appendChild(opt2);
+          }
         });
       }
+    }
+
+    if (prPauseBtn && prResumeBtn) {
+      prPauseBtn.addEventListener("click", () => {
+        const targetId = Number(prUserSelect.value);
+        if (!targetId) {
+          prStatus.textContent = "⚠️ اختر مستخدماً أولاً.";
+          return;
+        }
+        sendAdminRequest(
+          { action: "admin_pause_resume", target_id: targetId, service: prServiceSelect.value, op: "pause" },
+          prStatus,
+          prPauseBtn
+        );
+      });
+      prResumeBtn.addEventListener("click", () => {
+        const targetId = Number(prUserSelect.value);
+        if (!targetId) {
+          prStatus.textContent = "⚠️ اختر مستخدماً أولاً.";
+          return;
+        }
+        sendAdminRequest(
+          { action: "admin_pause_resume", target_id: targetId, service: prServiceSelect.value, op: "resume" },
+          prStatus,
+          prResumeBtn
+        );
+      });
     }
 
     function updateActTotal() {
