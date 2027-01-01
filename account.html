@@ -58,6 +58,7 @@
 
     <section class="card">
       <label for="ch-plan">📢 اشتراك دليل القنوات</label>
+      <div id="ch-active-note" class="status" style="color:#34d399;text-align:right;margin:0 0 6px;display:none;"></div>
       <select id="ch-plan">
         <option value="0:0">— بدون اشتراك (0 دج) —</option>
         <option value="60:600" selected>60 يوماً — 600 دج (10 دج/يوم)</option>
@@ -66,6 +67,7 @@
       </select>
 
       <label for="prod-plan">🔍 اشتراك البحث عن المنتجات</label>
+      <div id="prod-active-note" class="status" style="color:#34d399;text-align:right;margin:0 0 6px;display:none;"></div>
       <select id="prod-plan">
         <option value="0:0" selected>— بدون اشتراك (0 دج) —</option>
         <option value="60:400">60 يوماً — 400 دج (7 دج/يوم)</option>
@@ -91,12 +93,38 @@
     const totalEl = document.getElementById("total-price");
     const contactLink = document.getElementById("contact-owner");
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const cr = Number(urlParams.get("cr") ?? -1);
+    const pr = Number(urlParams.get("pr") ?? -1);
+
+    if (cr >= 0) {
+      chPlan.value = "0:0";
+      chPlan.disabled = true;
+      const n = document.getElementById("ch-active-note");
+      n.style.display = "block";
+      n.textContent = cr >= 9999 ? "✅ أنت مشترك بالفعل في دليل القنوات (مفتوح)" : `✅ أنت مشترك بالفعل في دليل القنوات — متبقي ${cr} يوم`;
+    }
+    if (pr >= 0) {
+      prodPlan.value = "0:0";
+      prodPlan.disabled = true;
+      const n = document.getElementById("prod-active-note");
+      n.style.display = "block";
+      n.textContent = pr >= 9999 ? "✅ أنت مشترك بالفعل في البحث عن المنتجات (مفتوح)" : `✅ أنت مشترك بالفعل في البحث عن المنتجات — متبقي ${pr} يوم`;
+    }
+
     function updateSummary() {
-      const [chDays, chPrice] = chPlan.value.split(":").map(Number);
-      const [prodDays, prodPrice] = prodPlan.value.split(":").map(Number);
+      const [chDays, chPrice] = chPlan.disabled ? [0, 0] : chPlan.value.split(":").map(Number);
+      const [prodDays, prodPrice] = prodPlan.disabled ? [0, 0] : prodPlan.value.split(":").map(Number);
       const total = chPrice + prodPrice;
 
       totalEl.textContent = `${total.toLocaleString("en-US")} دج`;
+
+      if (cr >= 0 && pr >= 0) {
+        contactLink.classList.add("disabled");
+        contactLink.textContent = "✅ أنت مشترك بالفعل في جميع العروض";
+        contactLink.href = "#";
+        return;
+      }
 
       if (total === 0) {
         contactLink.classList.add("disabled");
