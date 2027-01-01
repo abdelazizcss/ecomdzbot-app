@@ -71,7 +71,7 @@
     if (chosen && categories.some(item => item.kw === chosen)) select.value = chosen;
     document.getElementById("search").addEventListener("click", event => {
       const status = document.getElementById("status");
-      if (!tg || !tg.initData || typeof tg.sendData !== "function") {
+      if (!tg || typeof tg.sendData !== "function") {
         status.textContent = "افتح صفحة البحث من داخل Telegram لإرسال الطلب.";
         return;
       }

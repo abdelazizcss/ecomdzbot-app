@@ -223,7 +223,7 @@
       }
 
       el.addEventListener("click", () => {
-        if (tg && tg.initData && typeof tg.sendData === "function") {
+        if (tg && typeof tg.sendData === "function") {
           tg.sendData(JSON.stringify({ action: "cat", keyword: cat.kw }));
         } else {
           window.location.href = `./channels.html?category=${encodeURIComponent(cat.kw)}`;
