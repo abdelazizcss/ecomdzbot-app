@@ -12,8 +12,31 @@
     main { max-width: 560px; margin: auto; }
     header { text-align: center; margin-bottom: 18px; }
     h1 { margin: 0 0 8px; font-size: 23px; }
-    p { color: #aab0bb; font-size: 14px; line-height: 1.7; }
+    p { color: #aab0bb; font-size: 14px; line-height: 1.7; margin: 0; }
     .card { padding: 18px; border: 1px solid #292d35; border-radius: 16px; background: #131519; margin-bottom: 14px; }
+    .card-title { font-size: 15px; font-weight: 700; margin: 0 0 12px; color: #f3f4f6; }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #20242c;
+      font-size: 13px;
+      gap: 10px;
+    }
+    .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .info-label { color: #9ca3af; }
+    .info-value { font-weight: 700; color: #f3f4f6; text-align: left; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-green { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-yellow { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-red { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
     label { display: block; text-align: right; font-size: 13px; font-weight: 700; color: #e5e7eb; margin: 12px 0 6px; }
     select {
       width: 100%;
@@ -40,25 +63,45 @@
     button, a { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: center; margin-top: 12px; padding: 12px; border: 1px solid #2563eb; border-radius: 12px; background: #2563eb; color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
     a.secondary { border-color: #30343d; background: #1b1e24; color: #e5e7eb; }
     a.disabled { opacity: 0.5; pointer-events: none; }
-    button:disabled { opacity: .65; }
-    .status { min-height: 20px; color: #fca5a5; text-align: center; font-size: 13px; margin: 8px 0 0; }
+    .status { min-height: 20px; color: #fca5a5; text-align: right; font-size: 13px; margin: 0 0 6px; }
   </style>
 </head>
 <body>
   <main>
     <header>
       <h1>💳 حسابي واشتراكي</h1>
-      <p>يمكنك الاشتراك في كل خدمة بشكل منفصل أو طلبهما معاً.</p>
+      <p>تابع حالة حسابك واشتراكاتك مباشرةً من هنا.</p>
     </header>
 
-    <section class="card">
-      <button id="show-account" type="button">📊 عرض حالة حسابي في المحادثة</button>
-      <p class="status" id="status" role="status" aria-live="polite"></p>
+    <section class="card" id="account-status-card">
+      <div class="card-title">📊 حالة الحساب</div>
+      <div class="info-row">
+        <span class="info-label">🆔 معرّف الحساب</span>
+        <span class="info-value" id="st-uid">—</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">📢 دليل القنوات</span>
+        <span class="info-value" id="st-ch"></span>
+      </div>
+      <div class="info-row" id="row-ch-start" style="display:none;">
+        <span class="info-label">📅 تاريخ بدء القنوات</span>
+        <span class="info-value" id="st-ch-start">—</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">🔍 البحث عن المنتجات</span>
+        <span class="info-value" id="st-prod"></span>
+      </div>
+      <div class="info-row" id="row-prod-start" style="display:none;">
+        <span class="info-label">📅 تاريخ بدء المنتجات</span>
+        <span class="info-value" id="st-prod-start">—</span>
+      </div>
     </section>
 
     <section class="card">
+      <div class="card-title">🛒 طلب اشتراك / تجديد</div>
+
       <label for="ch-plan">📢 اشتراك دليل القنوات</label>
-      <div id="ch-active-note" class="status" style="color:#34d399;text-align:right;margin:0 0 6px;display:none;"></div>
+      <div id="ch-active-note" class="status" style="color:#34d399;display:none;"></div>
       <select id="ch-plan">
         <option value="0:0">— بدون اشتراك (0 دج) —</option>
         <option value="60:600" selected>60 يوماً — 600 دج (10 دج/يوم)</option>
@@ -67,7 +110,7 @@
       </select>
 
       <label for="prod-plan">🔍 اشتراك البحث عن المنتجات</label>
-      <div id="prod-active-note" class="status" style="color:#34d399;text-align:right;margin:0 0 6px;display:none;"></div>
+      <div id="prod-active-note" class="status" style="color:#34d399;display:none;"></div>
       <select id="prod-plan">
         <option value="0:0" selected>— بدون اشتراك (0 دج) —</option>
         <option value="60:400">60 يوماً — 400 دج (7 دج/يوم)</option>
@@ -88,28 +131,77 @@
     const tg = window.Telegram?.WebApp || null;
     if (tg) { tg.ready(); tg.expand(); }
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const uid = urlParams.get("uid") || tg?.initDataUnsafe?.user?.id || "—";
+    const adm = urlParams.get("adm") === "1";
+    const cr = Number(urlParams.get("cr") ?? -1);
+    const pr = Number(urlParams.get("pr") ?? -1);
+    const cs = urlParams.get("cs") || "";
+    const ps = urlParams.get("ps") || "";
+    const tr = urlParams.get("tr") === "1";
+    const tc = Number(urlParams.get("tc") ?? 0);
+    const tm = Number(urlParams.get("tm") ?? 3);
+    const ts = Number(urlParams.get("ts") ?? 0);
+    const tp = Number(urlParams.get("tp") ?? 3);
+
+    document.getElementById("st-uid").textContent = uid;
+
+    const stCh = document.getElementById("st-ch");
+    const stProd = document.getElementById("st-prod");
+
+    if (adm) {
+      stCh.innerHTML = '<span class="badge badge-green">👑 دائم (المالك)</span>';
+      stProd.innerHTML = '<span class="badge badge-green">👑 دائم (المالك)</span>';
+    } else {
+      if (cr >= 0) {
+        const txt = cr >= 9999 ? "✅ مفعّل (مفتوح)" : `✅ مفعّل — متبقي ${cr} يوم`;
+        stCh.innerHTML = `<span class="badge badge-green">${txt}</span>`;
+        if (cs) {
+          document.getElementById("st-ch-start").textContent = cs;
+          document.getElementById("row-ch-start").style.display = "flex";
+        }
+      } else if (tr) {
+        stCh.innerHTML = `<span class="badge badge-yellow">🎁 تجربة (${tc}/${tm} مجالات)</span>`;
+      } else {
+        stCh.innerHTML = '<span class="badge badge-red">🔒 غير مفعّل</span>';
+      }
+
+      if (pr >= 0) {
+        const txt = pr >= 9999 ? "✅ مفعّل (مفتوح)" : `✅ مفعّل — متبقي ${pr} يوم`;
+        stProd.innerHTML = `<span class="badge badge-green">${txt}</span>`;
+        if (ps) {
+          document.getElementById("st-prod-start").textContent = ps;
+          document.getElementById("row-prod-start").style.display = "flex";
+        }
+      } else if (tr) {
+        stProd.innerHTML = `<span class="badge badge-yellow">🎁 تجربة (${ts}/${tp} بحث)</span>`;
+      } else {
+        stProd.innerHTML = '<span class="badge badge-red">🔒 غير مفعّل</span>';
+      }
+    }
+
     const chPlan = document.getElementById("ch-plan");
     const prodPlan = document.getElementById("prod-plan");
     const totalEl = document.getElementById("total-price");
     const contactLink = document.getElementById("contact-owner");
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const cr = Number(urlParams.get("cr") ?? -1);
-    const pr = Number(urlParams.get("pr") ?? -1);
-
-    if (cr >= 0) {
+    if (cr >= 0 || adm) {
       chPlan.value = "0:0";
       chPlan.disabled = true;
       const n = document.getElementById("ch-active-note");
       n.style.display = "block";
-      n.textContent = cr >= 9999 ? "✅ أنت مشترك بالفعل في دليل القنوات (مفتوح)" : `✅ أنت مشترك بالفعل في دليل القنوات — متبقي ${cr} يوم`;
+      n.textContent = adm
+        ? "👑 حساب المالك — مفتوح دائماً"
+        : (cr >= 9999 ? "✅ أنت مشترك بالفعل في دليل القنوات (مفتوح)" : `✅ أنت مشترك بالفعل في دليل القنوات — متبقي ${cr} يوم`);
     }
-    if (pr >= 0) {
+    if (pr >= 0 || adm) {
       prodPlan.value = "0:0";
       prodPlan.disabled = true;
       const n = document.getElementById("prod-active-note");
       n.style.display = "block";
-      n.textContent = pr >= 9999 ? "✅ أنت مشترك بالفعل في البحث عن المنتجات (مفتوح)" : `✅ أنت مشترك بالفعل في البحث عن المنتجات — متبقي ${pr} يوم`;
+      n.textContent = adm
+        ? "👑 حساب المالك — مفتوح دائماً"
+        : (pr >= 9999 ? "✅ أنت مشترك بالفعل في البحث عن المنتجات (مفتوح)" : `✅ أنت مشترك بالفعل في البحث عن المنتجات — متبقي ${pr} يوم`);
     }
 
     function updateSummary() {
@@ -119,7 +211,7 @@
 
       totalEl.textContent = `${total.toLocaleString("en-US")} دج`;
 
-      if (cr >= 0 && pr >= 0) {
+      if (adm || (cr >= 0 && pr >= 0)) {
         contactLink.classList.add("disabled");
         contactLink.textContent = "✅ أنت مشترك بالفعل في جميع العروض";
         contactLink.href = "#";
@@ -140,8 +232,7 @@
       if (chDays > 0) lines.push(`• 📢 دليل القنوات: ${chDays} يوم — ${chPrice} دج`);
       if (prodDays > 0) lines.push(`• 🔍 البحث عن المنتجات: ${prodDays} يوم — ${prodPrice} دج`);
       lines.push(`💰 الإجمالي: ${total} دج`);
-      const id = tg?.initDataUnsafe?.user?.id;
-      if (id) lines.push(`معرّف حسابي: ${id}`);
+      if (uid && uid !== "—") lines.push(`معرّف حسابي: ${uid}`);
 
       contactLink.href = `https://t.me/EcomDzBotManager?text=${encodeURIComponent(lines.join("\n"))}`;
     }
@@ -149,17 +240,6 @@
     chPlan.addEventListener("change", updateSummary);
     prodPlan.addEventListener("change", updateSummary);
     updateSummary();
-
-    document.getElementById("show-account").addEventListener("click", event => {
-      const status = document.getElementById("status");
-      if (!tg || typeof tg.sendData !== "function") {
-        status.textContent = "افتح هذه الصفحة من زر «حسابي» داخل البوت.";
-        return;
-      }
-      event.currentTarget.disabled = true;
-      event.currentTarget.textContent = "⏳ جارٍ طلب بيانات الحساب";
-      tg.sendData(JSON.stringify({ action: "account_summary" }));
-    });
   </script>
 </body>
 </html>
