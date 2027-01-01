@@ -270,6 +270,7 @@
       <textarea id="bc-text" maxlength="1500" placeholder="اكتب رسالتك الجماعية هنا..."></textarea>
     </div>
     <button id="bc-submit" type="button" style="background:#2563eb;">📣 إرسال الرسالة الجماعية</button>
+    <button id="bc-photo-btn" type="button" class="secondary" style="margin-top:8px;">🖼️ إرسال رسالة جماعية مع صورة</button>
     <p class="status" id="bc-status" role="status" aria-live="polite"></p>
   </section>
 
@@ -466,6 +467,13 @@
     const bcText = document.getElementById("bc-text");
     const bcSubmit = document.getElementById("bc-submit");
     const bcStatus = document.getElementById("bc-status");
+    const bcPhotoBtn = document.getElementById("bc-photo-btn");
+    if (bcPhotoBtn) {
+      bcPhotoBtn.addEventListener("click", () => {
+        sendAdminRequest({ action: "admin_broadcast_photo_start" }, bcStatus, bcPhotoBtn);
+      });
+    }
+
     if (bcSubmit) {
       bcSubmit.addEventListener("click", () => {
         const msg = (bcText.value || "").trim();
