@@ -251,6 +251,24 @@
     </form>
   </section>
 
+  <section class="panel" aria-labelledby="broadcast-title">
+    <h2 id="broadcast-title">📣 إرسال رسالة جماعية</h2>
+    <div class="field">
+      <label for="bc-target">الفئة المستهدفة</label>
+      <select id="bc-target">
+        <option value="all">👥 الجميع</option>
+        <option value="subscribers">✅ المشتركون المفعّلون فقط</option>
+        <option value="non_subscribers">🔴 غير المشتركين فقط</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="bc-text">نص الرسالة</label>
+      <textarea id="bc-text" maxlength="1500" placeholder="اكتب رسالتك الجماعية هنا..."></textarea>
+    </div>
+    <button id="bc-submit" type="button" style="background:#2563eb;">📣 إرسال الرسالة الجماعية</button>
+    <p class="status" id="bc-status" role="status" aria-live="polite"></p>
+  </section>
+
   <script>
     const tg = window.Telegram?.WebApp || null;
     if (tg) {
@@ -431,6 +449,33 @@
         plan: document.getElementById("plan").value
       }, status, button);
     });
+
+    const bcTarget = document.getElementById("bc-target");
+    const bcText = document.getElementById("bc-text");
+    const bcSubmit = document.getElementById("bc-submit");
+    const bcStatus = document.getElementById("bc-status");
+    if (bcSubmit) {
+      bcSubmit.addEventListener("click", () => {
+        const msg = (bcText.value || "").trim();
+        if (!msg) {
+          bcStatus.textContent = "⚠️ اكتب نص الرسالة أولاً.";
+          return;
+        }
+        const targetLabel = bcTarget.options[bcTarget.selectedIndex].textContent;
+        const confirmMsg = `سيتم إرسال الرسالة إلى (${targetLabel}). هل تريد المتابعة؟`;
+        const doSend = confirmed => {
+          if (!confirmed) return;
+          bcStatus.textContent = "";
+          sendAdminRequest(
+            { action: "admin_broadcast", target: bcTarget.value, text: msg },
+            bcStatus,
+            bcSubmit
+          );
+        };
+        if (tg?.showConfirm) tg.showConfirm(confirmMsg, doSend);
+        else if (window.confirm(confirmMsg)) doSend(true);
+      });
+    }
   </script>
 </body>
 </html>
