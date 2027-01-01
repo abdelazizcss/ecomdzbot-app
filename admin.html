@@ -334,7 +334,7 @@
     }
 
     function sendAdminRequest(payload, status, button) {
-      if (!tg || !tg.initData || typeof tg.sendData !== "function") {
+      if (!tg || typeof tg.sendData !== "function") {
         status.textContent = "افتح لوحة المالك من زرها داخل البوت لإرسال الطلب.";
         return false;
       }

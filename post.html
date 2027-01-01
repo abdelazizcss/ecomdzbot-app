@@ -59,7 +59,7 @@
         status.textContent = "اكتب نص المنشور أولاً.";
         return;
       }
-      if (!tg || !tg.initData || typeof tg.sendData !== "function") {
+      if (!tg || typeof tg.sendData !== "function") {
         status.textContent = "افتح هذه الصفحة من زر إنشاء المنشور داخل البوت.";
         return;
       }

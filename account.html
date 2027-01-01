@@ -59,7 +59,7 @@
     updateContactLink();
     document.getElementById("show-account").addEventListener("click", event => {
       const status = document.getElementById("status");
-      if (!tg || !tg.initData || typeof tg.sendData !== "function") {
+      if (!tg || typeof tg.sendData !== "function") {
         status.textContent = "افتح هذه الصفحة من زر «حسابي» داخل البوت.";
         return;
       }

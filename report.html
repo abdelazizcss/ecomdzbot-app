@@ -46,7 +46,7 @@
         status.textContent = "أدخل رقماً صحيحاً بين 1 و20.";
         return;
       }
-      if (!tg || !tg.initData || typeof tg.sendData !== "function") {
+      if (!tg || typeof tg.sendData !== "function") {
         status.textContent = "افتح صفحة البلاغ من نتائج البحث داخل البوت.";
         return;
       }

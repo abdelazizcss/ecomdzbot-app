@@ -92,7 +92,7 @@
       const status = document.getElementById("status");
       const button = event.currentTarget.querySelector("button");
       const suggestion = input.value.trim();
-      if (!tg || !tg.initData || typeof tg.sendData !== "function") {
+      if (!tg || typeof tg.sendData !== "function") {
         status.textContent = "افتح صفحة الاقتراح من داخل البوت لإرسال البيانات.";
         return;
       }
