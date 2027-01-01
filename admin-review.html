@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0c0e" />
+  <title>لوحة المراجعة — دليل الموردين</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: 18px 14px 28px;
+      background: #0b0c0e;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .header {
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .header h1 {
+      margin-bottom: 7px;
+      font-size: 22px;
+    }
+
+    .header p,
+    .hint {
+      color: #9ca3af;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .panel,
+    .review-card,
+    .empty-state {
+      margin-bottom: 12px;
+      padding: 15px;
+      border: 1px solid #252830;
+      border-radius: 15px;
+      background: #131519;
+    }
+
+    .summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .summary strong {
+      color: #34d399;
+      font-size: 24px;
+    }
+
+    h2 {
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    .review-card h3 {
+      margin-bottom: 7px;
+      font-size: 15px;
+    }
+
+    .meta {
+      margin-bottom: 9px;
+      color: #9ca3af;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .details {
+      padding: 10px;
+      border-radius: 9px;
+      background: #0b0c0e;
+      color: #e5e7eb;
+      font-size: 14px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    button {
+      min-height: 42px;
+      padding: 8px 10px;
+      border: 1px solid #2563eb;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.reject {
+      border-color: #7f1d1d;
+      background: #7f1d1d;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+    }
+
+    .search-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 0;
+      border-top: 1px solid #252830;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .search-row span:last-child {
+      flex: 0 0 auto;
+      color: #fbbf24;
+      font-weight: 700;
+    }
+
+    .status {
+      min-height: 20px;
+      margin-top: 10px;
+      color: #fca5a5;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .footer-button {
+      width: 100%;
+      margin-top: 4px;
+      border-color: #30343d;
+      background: #1b1e24;
+    }
+
+    @media (min-width: 520px) {
+      body {
+        max-width: 620px;
+        margin: 0 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>📥 لوحة المراجعة</h1>
+    <p>صفحة منفصلة لمراجعة الاقتراحات والبلاغات ومتابعة عمليات البحث بلا نتائج.</p>
+  </header>
+
+  <main>
+    <section class="panel summary" aria-label="عدد العناصر المعلقة">
+      <span>⏳ عناصر بانتظار المراجعة</span>
+      <strong id="pending-count">0</strong>
+    </section>
+
+    <section class="panel" aria-labelledby="review-title">
+      <h2 id="review-title">📋 الاقتراحات والبلاغات</h2>
+      <div id="review-list"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="search-title">
+      <h2 id="search-title">🔎 أكثر عمليات البحث بلا نتائج</h2>
+      <div id="search-list"></div>
+    </section>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <p class="hint" style="text-align:center;">
+      بعد معالجة عنصر، أعد فتح الصفحة من لوحة المالك لعرض البيانات المحدّثة.
+    </p>
+    <button class="footer-button" id="close-button" type="button">إغلاق الصفحة</button>
+  </main>
+
+  <script>
+    const tg = window.Telegram?.WebApp || null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const kindLabels = {
+      category_suggestion: "💡 اقتراح مجال",
+      channel_suggestion: "📢 اقتراح قنوات",
+      support_report: "⚠️ بلاغ دعم",
+      product_report: "🚫 بلاغ نتيجة"
+    };
+
+    function decodePayload() {
+      const encoded = new URLSearchParams(window.location.hash.slice(1)).get("r");
+      if (!encoded) return null;
+      try {
+        const normalized = encoded.replace(/-/g, "+").replace(/_/g, "/");
+        const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+        const bytes = Uint8Array.from(atob(padded), character => character.charCodeAt(0));
+        const data = JSON.parse(new TextDecoder().decode(bytes));
+        if (!data || !Array.isArray(data.items) || !Array.isArray(data.no_results)) return null;
+        return data;
+      } catch {
+        return null;
+      }
+    }
+
+    const status = document.getElementById("status");
+    const reviewList = document.getElementById("review-list");
+    const searchList = document.getElementById("search-list");
+    const data = decodePayload();
+
+    function sendReview(itemId, decision, button) {
+      if (!tg || typeof tg.sendData !== "function") {
+        status.textContent = "افتح هذه الصفحة من زر لوحة المالك داخل البوت.";
+        return;
+      }
+      button.disabled = true;
+      status.textContent = "⏳ جارٍ إرسال قرار المراجعة...";
+      tg.sendData(JSON.stringify({
+        action: "admin_review_item",
+        item_id: itemId,
+        status: decision
+      }));
+    }
+
+    if (!data) {
+      status.textContent = "تعذر تحميل بيانات المراجعة. أغلق الصفحة وأعد فتحها من لوحة المالك داخل البوت.";
+    } else {
+      document.getElementById("pending-count").textContent =
+        String(Number(data.pending_count) || 0);
+
+      if (data.items.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "hint";
+        empty.textContent = "لا توجد عناصر معلّقة حالياً.";
+        reviewList.appendChild(empty);
+      }
+
+      for (const item of data.items) {
+        if (!item || typeof item.id !== "string" || !/^\d+$/.test(item.id)) continue;
+        const card = document.createElement("article");
+        card.className = "review-card";
+
+        const title = document.createElement("h3");
+        title.textContent = kindLabels[item.kind] || "📨 عنصر وارد";
+        card.appendChild(title);
+
+        const meta = document.createElement("p");
+        meta.className = "meta";
+        meta.textContent = [
+          item.user ? `👤 ${item.user}` : "",
+          item.category ? `📂 ${item.category}` : "",
+          item.created_at ? `🕒 ${item.created_at}` : ""
+        ].filter(Boolean).join(" · ");
+        card.appendChild(meta);
+
+        const details = document.createElement("p");
+        details.className = "details";
+        details.textContent = String(item.details || "");
+        card.appendChild(details);
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        for (const [decision, label, className] of [
+          ["approved", "✅ تمت المعالجة", ""],
+          ["rejected", "🗑️ رفض", "reject"]
+        ]) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = className;
+          button.textContent = label;
+          button.addEventListener("click", () => sendReview(item.id, decision, button));
+          actions.appendChild(button);
+        }
+        card.appendChild(actions);
+        reviewList.appendChild(card);
+      }
+
+      if (data.no_results.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "hint";
+        empty.textContent = "لا توجد بيانات بعد.";
+        searchList.appendChild(empty);
+      }
+
+      for (const item of data.no_results) {
+        if (!item) continue;
+        const row = document.createElement("div");
+        row.className = "search-row";
+        const query = document.createElement("span");
+        query.textContent = `${item.keyword || ""}${item.category ? ` — ${item.category}` : ""}`;
+        const count = document.createElement("span");
+        count.textContent = `× ${Number(item.count) || 0}`;
+        row.append(query, count);
+        searchList.appendChild(row);
+      }
+    }
+
+    document.getElementById("close-button").addEventListener("click", () => {
+      if (tg?.close) tg.close();
+      else window.history.back();
+    });
+  </script>
+</body>
+</html>

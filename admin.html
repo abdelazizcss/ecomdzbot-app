@@ -183,6 +183,11 @@
     القوائم التفصيلية تُرسل إلى المحادثة عند طلبها.
   </p>
 
+  <section class="panel" aria-label="لوحة المراجعة">
+    <a class="link" id="review-page-link" href="./admin-review.html">📥 فتح لوحة مراجعة الاقتراحات والبلاغات</a>
+    <p class="hint">اللوحة منفصلة عن إدارة الاشتراكات، وتشمل إحصاءات البحث بلا نتائج.</p>
+  </section>
+
   <section class="panel" aria-labelledby="users-title">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
       <h2 id="users-title" style="margin:0;">👥 قائمة المستخدمين (<span id="users-count">0</span>)</h2>
@@ -304,6 +309,11 @@
 
     let usersData = [];
     const adminParams = new URLSearchParams(window.location.search);
+    const reviewPageLink = document.getElementById("review-page-link");
+    const reviewPayload = new URLSearchParams(window.location.hash.slice(1)).get("r");
+    if (reviewPageLink && reviewPayload) {
+      reviewPageLink.href = `./admin-review.html#r=${encodeURIComponent(reviewPayload)}`;
+    }
     const totalUsersParam = Number(adminParams.get("tot") ?? 0);
     try {
       let encodedUsers = adminParams.get("u");
