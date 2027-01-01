@@ -423,8 +423,8 @@
           b1.textContent = u.on ? "📢 القنوات ✓" : "📢 القنوات ✕";
           b1.style.cssText = `flex:1;padding:8px;font-size:12px;background:${u.on ? "#16a34a" : "#dc2626"};`;
           b1.onclick = () => sendAdminRequest(
-            u.on ? { action: "admin_manage", target_id: String(u.id), op: "revoke" }
-                 : { action: "admin_manage", target_id: String(u.id), op: "activate", days: 60 },
+            u.on ? { action: "admin_manage_user", target_id: Number(u.id), operation: "channel_revoke" }
+                 : { action: "admin_manage_user", target_id: Number(u.id), operation: "channel_menu" },
             document.getElementById("overview-status"),
             b1
           );
@@ -433,8 +433,8 @@
           bProd.textContent = u.pr ? "🔍 المنتجات ✓" : "🔍 المنتجات ✕";
           bProd.style.cssText = `flex:1;padding:8px;font-size:12px;background:${u.pr ? "#16a34a" : "#dc2626"};`;
           bProd.onclick = () => sendAdminRequest(
-            u.pr ? { action: "admin_manage", target_id: String(u.id), op: "prod_revoke" }
-                 : { action: "admin_manage", target_id: String(u.id), op: "prod_activate", days: 60 },
+            u.pr ? { action: "admin_manage_user", target_id: Number(u.id), operation: "product_revoke" }
+                 : { action: "admin_manage_user", target_id: Number(u.id), operation: "product_menu" },
             document.getElementById("overview-status"),
             bProd
           );
@@ -444,7 +444,7 @@
           b2.textContent = u.tu ? "🎁✅ تجربة" : "🎁 تجربة";
           b2.style.cssText = "flex:1;padding:8px;font-size:12px;";
           b2.onclick = () => sendAdminRequest(
-            { action: "admin_manage", target_id: String(u.id), op: "trial" },
+            { action: "admin_manage_user", target_id: Number(u.id), operation: "trial" },
             document.getElementById("overview-status"),
             b2
           );
