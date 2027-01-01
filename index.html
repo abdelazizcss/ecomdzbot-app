@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>المجالات التجارية — دليل الموردين</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #0b0c0e;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: 18px 14px 28px;
+      min-height: 100vh;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .header p {
+      font-size: 13px;
+      color: #9ca3af;
+      margin-bottom: 12px;
+    }
+    .badges {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .badge-green {
+      background-color: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+    .badge-dark {
+      background-color: #181a1f;
+      color: #d1d5db;
+      border: 1px solid #262930;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .card {
+      background-color: #131519;
+      border: 1px solid #252830;
+      border-radius: 14px;
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+      user-select: none;
+    }
+    .card:active {
+      transform: scale(0.97);
+      background-color: #1b1e24;
+      border-color: #3b82f6;
+    }
+    .card-icon {
+      font-size: 28px;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f3f4f6;
+      margin-bottom: 4px;
+    }
+    .card-count {
+      font-size: 13px;
+      color: #9ca3af;
+    }
+    .full-btn {
+      width: 100%;
+      background-color: #131519;
+      border: 1px solid #252830;
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: #f3f4f6;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+      user-select: none;
+    }
+    .full-btn:active {
+      transform: scale(0.98);
+      background-color: #1b1e24;
+    }
+    .card.full-span {
+      grid-column: span 2;
+      flex-direction: row;
+      gap: 8px;
+      padding: 14px 16px;
+    }
+    .card.full-span .card-icon {
+      font-size: 20px;
+      margin-bottom: 0;
+    }
+    .card.full-span .card-title {
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>📁 المجالات التجارية</h1>
+    <p>اختر المجال المناسب لنشاطك التجاري</p>
+    <div class="badges">
+      <span class="badge badge-green" id="total-channels">300+ قناة نشطة</span>
+      <span class="badge badge-dark" id="total-cats">13 مجالاً</span>
+    </div>
+  </div>
+
+  <div class="grid" id="cat-grid"></div>
+
+  <button class="full-btn" id="suggest-btn">💡 اقتراح مجال جديد</button>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const defaultCategories = [
+      { icon: "📱", name: "إكسسوارات الهواتف", kw: "هواتف", count: 44 },
+      { icon: "👕", name: "ملابس", kw: "ملابس", count: 38 },
+      { icon: "⌚", name: "ساعات", kw: "ساعات", count: 36 },
+      { icon: "💄", name: "تجميل وعطور", kw: "تجميل", count: 25 },
+      { icon: "👜", name: "حقائب", kw: "الحقائب", count: 17 },
+      { icon: "👟", name: "أحذية", kw: "أحذية", count: 11 },
+      { icon: "🚢", name: "استيراد", kw: "الاستيراد", count: 10 },
+      { icon: "⚽", name: "Sport", kw: "sport", count: 8 },
+      { icon: "🚗", name: "سيارات", kw: "سيارات", count: 6 },
+      { icon: "💻", name: "إلكترونيات", kw: "إلكترونيات", count: 5 },
+      { icon: "🧰", name: "أدوات الشبه طبي", kw: "ادوات الشبه طبي", count: 4 },
+      { icon: "🛍️", name: "متنوعة", kw: "متنوعة", count: 60 },
+      { icon: "💍", name: "إكسسوارات نسائية", kw: "اكسسوارات نسائية", count: 27 }
+    ];
+
+    let categories = defaultCategories;
+    let totalChannels = null;
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const t = params.get("t");
+      if (t) totalChannels = t;
+      const d = params.get("d");
+      if (d) {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(d))));
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          categories = parsed;
+        }
+      }
+    } catch (e) {}
+
+    if (totalChannels) {
+      document.getElementById("total-channels").textContent = `${totalChannels} قناة نشطة`;
+    }
+    document.getElementById("total-cats").textContent = `${categories.length} مجالاً`;
+
+    const grid = document.getElementById("cat-grid");
+    const isOdd = categories.length % 2 === 1;
+
+    categories.forEach((cat, idx) => {
+      const el = document.createElement("div");
+      const isLastOdd = isOdd && idx === categories.length - 1;
+      el.className = isLastOdd ? "card full-span" : "card";
+
+      if (isLastOdd) {
+        el.innerHTML = `
+          <span class="card-icon">${cat.icon}</span>
+          <span class="card-title">${cat.name} (${cat.count})</span>
+        `;
+      } else {
+        el.innerHTML = `
+          <div class="card-icon">${cat.icon}</div>
+          <div class="card-title">${cat.name}</div>
+          <div class="card-count">(${cat.count})</div>
+        `;
+      }
+
+      el.addEventListener("click", () => {
+        if (tg) {
+          tg.sendData(JSON.stringify({ action: "cat", keyword: cat.kw }));
+        }
+      });
+      grid.appendChild(el);
+    });
+
+    document.getElementById("suggest-btn").addEventListener("click", () => {
+      if (tg) {
+        tg.sendData(JSON.stringify({ action: "suggest_cat" }));
+      }
+    });
+  </script>
+</body>
+</html>
