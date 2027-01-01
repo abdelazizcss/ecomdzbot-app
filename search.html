@@ -233,7 +233,7 @@
         status.textContent = "أدخل اسم المنتج الذي تريد البحث عنه.";
         return;
       }
-      if (!tg || !tg.initData || typeof tg.sendData !== "function") {
+      if (!tg || typeof tg.sendData !== "function") {
         status.textContent = "افتح هذه الصفحة من زر البحث داخل البوت لإرسال طلب البحث.";
         return;
       }
