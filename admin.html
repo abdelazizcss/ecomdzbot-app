@@ -420,12 +420,26 @@
     }
 
     let usersData = [];
+    const adminParams = new URLSearchParams(window.location.search);
+    const totalUsersParam = Number(adminParams.get("tot") ?? 0);
     try {
-      const encodedUsers = new URLSearchParams(window.location.search).get("u");
+      let encodedUsers = adminParams.get("u");
       if (encodedUsers) {
+        // Support URL-safe base64 without padding
+        encodedUsers = encodedUsers.replace(/-/g, "+").replace(/_/g, "/");
+        while (encodedUsers.length % 4) encodedUsers += "=";
         const uBytes = Uint8Array.from(atob(encodedUsers), c => c.charCodeAt(0));
         const uParsed = JSON.parse(new TextDecoder().decode(uBytes));
-        if (Array.isArray(uParsed)) usersData = uParsed;
+        if (Array.isArray(uParsed)) {
+          usersData = uParsed.map(item => {
+            if (Array.isArray(item)) {
+              const [id, n, flags] = item;
+              const st = flags & 3;
+              return { id, n, on: st === 1 ? 1 : 0, cp: st === 2 ? 1 : 0, tu: (flags & 4) ? 1 : 0 };
+            }
+            return item;
+          });
+        }
       }
     } catch {}
 
@@ -441,7 +455,7 @@
     const prResumeBtn = document.getElementById("pr-resume");
     const prStatus = document.getElementById("pr-status");
 
-    if (usersCountEl) usersCountEl.textContent = String(usersData.length);
+    if (usersCountEl) usersCountEl.textContent = String(totalUsersParam > 0 ? totalUsersParam : usersData.length);
     if (usersListEl) {
       if (!usersData.length) {
         usersListEl.innerHTML = '<div class="hint" style="text-align:center;">لا يوجد مستخدمون مسجلون بعد.</div>';
