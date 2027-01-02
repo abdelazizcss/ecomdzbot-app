@@ -331,40 +331,61 @@
       reviewPageLink.href = `./admin-review.html#r=${encodeURIComponent(reviewPayload)}`;
     }
     const totalUsersParam = Number(adminParams.get("tot") ?? 0);
-    try {
-      let encodedUsers = adminParams.get("u");
-      if (encodedUsers) {
-        // Support URL-safe base64 without padding
-        encodedUsers = encodedUsers.replace(/-/g, "+").replace(/_/g, "/");
-        while (encodedUsers.length % 4) encodedUsers += "=";
-        const uBytes = Uint8Array.from(atob(encodedUsers), c => c.charCodeAt(0));
-        const uParsed = JSON.parse(new TextDecoder().decode(uBytes));
-        if (Array.isArray(uParsed)) {
-          usersData = uParsed.map(item => {
-            if (Array.isArray(item)) {
-              const [id, n, flags, jd, lastSeen] = item;
-              const st = flags & 3;
-              let joined = "";
-              if (typeof jd === "string" && /^\d{6}$/.test(jd)) {
-                joined = `20${jd.slice(0, 2)}-${jd.slice(2, 4)}-${jd.slice(4, 6)}`;
-              } else if (typeof jd === "string") {
-                joined = jd;
-              }
-              return {
-                id,
-                n,
-                on: st === 1 ? 1 : 0,
-                cp: st === 2 ? 1 : 0,
-                tu: (flags & 4) ? 1 : 0,
-                jd: joined,
-                lastSeen: Number(lastSeen) || 0
-              };
-            }
-            return item;
-          });
+    function b64UrlToBytes(b64url) {
+      let s = b64url.replace(/-/g, "+").replace(/_/g, "/");
+      while (s.length % 4) s += "=";
+      return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    }
+
+    function parseUsersArray(uParsed) {
+      if (!Array.isArray(uParsed)) return [];
+      return uParsed.map(item => {
+        if (Array.isArray(item)) {
+          const [id, n, flags, jd, lastSeen] = item;
+          const st = flags & 3;
+          let joined = "";
+          if (typeof jd === "string" && /^\d{6}$/.test(jd)) {
+            joined = `20${jd.slice(0, 2)}-${jd.slice(2, 4)}-${jd.slice(4, 6)}`;
+          } else if (typeof jd === "string") {
+            joined = jd;
+          }
+          return {
+            id,
+            n,
+            on: st === 1 ? 1 : 0,
+            cp: st === 2 ? 1 : 0,
+            tu: (flags & 4) ? 1 : 0,
+            jd: joined,
+            lastSeen: Number(lastSeen) || 0
+          };
         }
-      }
-    } catch {}
+        return item;
+      });
+    }
+
+    async function loadUsersData() {
+      try {
+        const uz = adminParams.get("uz");
+        if (uz && typeof DecompressionStream === "function") {
+          const compressed = b64UrlToBytes(uz);
+          const ds = new DecompressionStream("deflate");
+          const writer = ds.writable.getWriter();
+          writer.write(compressed);
+          writer.close();
+          const decompressed = await new Response(ds.readable).text();
+          return parseUsersArray(JSON.parse(decompressed));
+        }
+        const encodedUsers = adminParams.get("u");
+        if (encodedUsers) {
+          const uBytes = b64UrlToBytes(encodedUsers);
+          return parseUsersArray(JSON.parse(new TextDecoder().decode(uBytes)));
+        }
+      } catch {}
+      return [];
+    }
+
+    function initAdminApp(loadedUsers) {
+      usersData = loadedUsers;
 
     const usersCountEl = document.getElementById("users-count");
     const usersListEl = document.getElementById("users-list");
@@ -568,6 +589,9 @@
       });
     }
     renderUsersList();
+    }
+
+    loadUsersData().then(initAdminApp);
 
     if (prPauseBtn && prResumeBtn) {
       prPauseBtn.addEventListener("click", () => {
