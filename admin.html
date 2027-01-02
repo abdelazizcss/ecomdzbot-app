@@ -370,6 +370,15 @@
     const prResumeBtn = document.getElementById("pr-resume");
     const prStatus = document.getElementById("pr-status");
 
+    function formatLastSeen(timestamp) {
+      const value = Number(timestamp);
+      if (!Number.isFinite(value) || value <= 0) return "غير متاح منذ تشغيل البوت";
+      return new Date(value * 1000).toLocaleString("ar-DZ", {
+        dateStyle: "medium",
+        timeStyle: "short"
+      });
+    }
+
     function renderActiveUsers() {
       if (!activeUsersCountEl || !activeUsersListEl) return;
       const now = Date.now() / 1000;
@@ -425,6 +434,7 @@
               <span style="font-size:12px;color:#9ca3af;">🆔 ${u.id}</span>
             </div>
             ${u.jd ? `<div style="font-size:11px;color:#9ca3af;margin-bottom:8px;">📅 تاريخ الانضمام: ${u.jd}</div>` : `<div style="margin-bottom:6px;"></div>`}
+            <div style="font-size:11px;color:#9ca3af;margin-bottom:8px;">🕒 آخر تواجد في البوت: ${formatLastSeen(u.lastSeen)}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;text-align:center;font-size:12px;font-weight:700;color:#fff;">
               <span style="flex:1;padding:7px 8px;border-radius:8px;background:${stColor};">${stLabel}</span>
               <span style="flex:1;padding:7px 8px;border-radius:8px;background:${tuColor};">${tuLabel}</span>
