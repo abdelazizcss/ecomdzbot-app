@@ -200,11 +200,21 @@
       <button id="admin-refresh-btn" type="button" class="secondary" style="width:auto;min-height:36px;padding:6px 12px;font-size:12px;">🔄 تحديث</button>
     </div>
     <p class="status" id="refresh-status" role="status" aria-live="polite" style="margin:0 0 6px;"></p>
+    <div id="users-tabs" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px;">
+      <button type="button" data-filter="sub" class="secondary" style="min-height:38px;padding:6px;font-size:12px;">✅ المشتركون (<span id="tab-sub-count">0</span>)</button>
+      <button type="button" data-filter="non" class="secondary" style="min-height:38px;padding:6px;font-size:12px;">👤 غير المشتركين (<span id="tab-non-count">0</span>)</button>
+      <button type="button" data-filter="all" style="min-height:38px;padding:6px;font-size:12px;">👥 الكل (<span id="tab-all-count">0</span>)</button>
+    </div>
     <div id="users-list" style="display:grid;gap:10px;margin-top:6px;"></div>
+    <div id="users-pagination" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;"></div>
   </section>
 
   <section class="panel" aria-labelledby="quick-activate-title">
     <h2 id="quick-activate-title">✅ تفعيل الاشتراك الشامل (القنوات + المنتجات)</h2>
+    <div class="field">
+      <label for="act-user-search">بحث سريع (الرقم الترتيبي، الاسم، أو ID)</label>
+      <input id="act-user-search" type="search" placeholder="مثال: 5 أو #5 أو محمد أو 123456" autocomplete="off" />
+    </div>
     <div class="field">
       <label for="act-user">اختر المستخدم</label>
       <select id="act-user">
@@ -415,13 +425,48 @@
     renderActiveUsers();
     window.setInterval(renderActiveUsers, 60000);
 
-    if (usersCountEl) usersCountEl.textContent = String(totalUsersParam > 0 ? totalUsersParam : usersData.length);
-    if (usersListEl) {
-      if (!usersData.length) {
-        usersListEl.innerHTML = '<div class="hint" style="text-align:center;">لا يوجد مستخدمون مسجلون بعد.</div>';
+    const USERS_PAGE_SIZE = 25;
+    let currentFilter = "all";
+    let currentPage = 0;
+    const usersPaginationEl = document.getElementById("users-pagination");
+    const usersTabsEl = document.getElementById("users-tabs");
+    const tabSubCountEl = document.getElementById("tab-sub-count");
+    const tabNonCountEl = document.getElementById("tab-non-count");
+    const tabAllCountEl = document.getElementById("tab-all-count");
+    const actUserSearchEl = document.getElementById("act-user-search");
+
+    const indexedUsers = usersData.map((u, idx) => ({ ...u, _num: idx + 1 }));
+    const subUsersCount = indexedUsers.filter(u => u.on).length;
+    const nonSubUsersCount = indexedUsers.length - subUsersCount;
+    if (tabSubCountEl) tabSubCountEl.textContent = String(subUsersCount);
+    if (tabNonCountEl) tabNonCountEl.textContent = String(nonSubUsersCount);
+    if (tabAllCountEl) tabAllCountEl.textContent = String(indexedUsers.length);
+    if (usersCountEl) usersCountEl.textContent = String(totalUsersParam > 0 ? totalUsersParam : indexedUsers.length);
+
+    function renderUsersList() {
+      if (!usersListEl) return;
+      let filtered = indexedUsers;
+      if (currentFilter === "sub") filtered = indexedUsers.filter(u => u.on);
+      else if (currentFilter === "non") filtered = indexedUsers.filter(u => !u.on);
+
+      if (usersTabsEl) {
+        usersTabsEl.querySelectorAll("button[data-filter]").forEach(btn => {
+          const active = btn.dataset.filter === currentFilter;
+          btn.className = active ? "" : "secondary";
+        });
+      }
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / USERS_PAGE_SIZE));
+      if (currentPage >= totalPages) currentPage = totalPages - 1;
+      if (currentPage < 0) currentPage = 0;
+      const start = currentPage * USERS_PAGE_SIZE;
+      const pageItems = filtered.slice(start, start + USERS_PAGE_SIZE);
+
+      usersListEl.replaceChildren();
+      if (!pageItems.length) {
+        usersListEl.innerHTML = '<div class="hint" style="text-align:center;">لا يوجد مستخدمون في هذا القسم.</div>';
       } else {
-        usersData.forEach((u, idx) => {
-          const num = idx + 1;
+        pageItems.forEach(u => {
           const card = document.createElement("div");
           card.style.cssText = "background:#0f1115;border:1px solid #252830;border-radius:12px;padding:12px;";
           const stColor = u.on ? "#16a34a" : (u.cp ? "#d97706" : "#dc2626");
@@ -430,7 +475,7 @@
           const tuLabel = u.tu ? "🎁 استفاد من التجربة" : "🎁 لم يستفد";
           card.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-              <strong style="font-size:14px;">${num}. ${u.n || u.id}</strong>
+              <strong style="font-size:14px;">${u._num}. ${u.n || u.id}</strong>
               <span style="font-size:12px;color:#9ca3af;">🆔 ${u.id}</span>
             </div>
             ${u.jd ? `<div style="font-size:11px;color:#9ca3af;margin-bottom:8px;">📅 تاريخ الانضمام: ${u.jd}</div>` : `<div style="margin-bottom:6px;"></div>`}
@@ -441,22 +486,88 @@
             </div>
           `;
           usersListEl.appendChild(card);
-
-          if (actUserSelect) {
-            const opt = document.createElement("option");
-            opt.value = String(u.id);
-            opt.textContent = `${num}. ${u.n || u.id} (${u.id})`;
-            actUserSelect.appendChild(opt);
-          }
-          if (prUserSelect) {
-            const opt2 = document.createElement("option");
-            opt2.value = String(u.id);
-            opt2.textContent = `${num}. ${u.n || u.id} (${u.id})`;
-            prUserSelect.appendChild(opt2);
-          }
         });
       }
+
+      if (usersPaginationEl) {
+        usersPaginationEl.replaceChildren();
+        if (totalPages > 1) {
+          const prevBtn = document.createElement("button");
+          prevBtn.type = "button";
+          prevBtn.className = "secondary";
+          prevBtn.style.cssText = "min-height:38px;padding:6px 10px;font-size:12px;";
+          prevBtn.textContent = "⬅️ السابق";
+          prevBtn.disabled = currentPage === 0;
+          prevBtn.addEventListener("click", () => { currentPage -= 1; renderUsersList(); });
+
+          const info = document.createElement("span");
+          info.className = "hint";
+          info.style.cssText = "white-space:nowrap;font-weight:700;color:#e5e7eb;";
+          info.textContent = `صفحة ${currentPage + 1}/${totalPages}`;
+
+          const nextBtn = document.createElement("button");
+          nextBtn.type = "button";
+          nextBtn.className = "secondary";
+          nextBtn.style.cssText = "min-height:38px;padding:6px 10px;font-size:12px;";
+          nextBtn.textContent = "التالي ➡️";
+          nextBtn.disabled = currentPage >= totalPages - 1;
+          nextBtn.addEventListener("click", () => { currentPage += 1; renderUsersList(); });
+
+          usersPaginationEl.append(prevBtn, info, nextBtn);
+        }
+      }
     }
+
+    if (usersTabsEl) {
+      usersTabsEl.querySelectorAll("button[data-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentFilter = btn.dataset.filter || "all";
+          currentPage = 0;
+          renderUsersList();
+        });
+      });
+    }
+
+    function populateActUserSelect(query = "") {
+      if (!actUserSelect) return;
+      const raw = query.trim();
+      const q = raw.replace(/^#/, "").toLowerCase();
+      actUserSelect.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "— اختر مستخدماً —";
+      actUserSelect.appendChild(placeholder);
+
+      const matches = !q ? indexedUsers : indexedUsers.filter(u =>
+        String(u._num) === q ||
+        String(u.id).includes(q) ||
+        String(u.n || "").toLowerCase().includes(q)
+      );
+      matches.forEach(u => {
+        const opt = document.createElement("option");
+        opt.value = String(u.id);
+        opt.textContent = `${u._num}. ${u.n || u.id} (${u.id})`;
+        actUserSelect.appendChild(opt);
+      });
+      if (q && matches.length === 1) {
+        actUserSelect.value = String(matches[0].id);
+      }
+    }
+
+    if (actUserSearchEl) {
+      actUserSearchEl.addEventListener("input", () => populateActUserSelect(actUserSearchEl.value));
+    }
+
+    populateActUserSelect("");
+    if (prUserSelect) {
+      indexedUsers.forEach(u => {
+        const opt2 = document.createElement("option");
+        opt2.value = String(u.id);
+        opt2.textContent = `${u._num}. ${u.n || u.id} (${u.id})`;
+        prUserSelect.appendChild(opt2);
+      });
+    }
+    renderUsersList();
 
     if (prPauseBtn && prResumeBtn) {
       prPauseBtn.addEventListener("click", () => {
