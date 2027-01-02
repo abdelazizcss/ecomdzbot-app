@@ -41,9 +41,9 @@
           </select>
         </div>
         <div class="field">
-          <label for="details">تفاصيل إضافية — اختياري</label>
+          <label for="details" id="details-label">تفاصيل إضافية — اختياري</label>
           <textarea id="details" maxlength="1000" placeholder="اشرح المشكلة باختصار..."></textarea>
-          <p class="hint">حتى 1000 حرف. يُسمح بإرسال بلاغ واحد كل دقيقة.</p>
+          <p class="hint" id="details-hint">حتى 1000 حرف. يُسمح بإرسال بلاغ واحد كل دقيقة.</p>
         </div>
         <button type="submit">إرسال البلاغ</button>
         <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -54,20 +54,48 @@
   <script>
     const tg = window.Telegram?.WebApp || null;
     if (tg) { tg.ready(); tg.expand(); }
+    const reasonEl = document.getElementById("reason");
+    const detailsEl = document.getElementById("details");
+    const detailsLabel = document.getElementById("details-label");
+    const detailsHint = document.getElementById("details-hint");
+    function updateDetailsRequirement() {
+      const isOther = reasonEl.value === "other";
+      detailsEl.required = isOther;
+      if (isOther) {
+        detailsLabel.textContent = "اكتب وصف المشكلة يدوياً — مطلوب";
+        detailsEl.placeholder = "اكتب المشكلة التي واجهتها بالتفصيل...";
+        detailsHint.textContent = "مطلوب عند اختيار «مشكلة أخرى». حتى 1000 حرف. يُسمح ببلاغ واحد كل دقيقة.";
+        detailsEl.focus();
+      } else {
+        detailsLabel.textContent = "تفاصيل إضافية — اختياري";
+        detailsEl.placeholder = "اشرح المشكلة باختصار...";
+        detailsHint.textContent = "حتى 1000 حرف. يُسمح بإرسال بلاغ واحد كل دقيقة.";
+      }
+    }
+    reasonEl.addEventListener("change", updateDetailsRequirement);
+    updateDetailsRequirement();
     document.getElementById("support-form").addEventListener("submit", event => {
       event.preventDefault();
       const status = document.getElementById("status");
       const button = event.currentTarget.querySelector("button");
+      const reason = reasonEl.value;
+      const details = detailsEl.value.trim();
+      if (reason === "other" && !details) {
+        status.textContent = "يرجى كتابة وصف المشكلة يدوياً قبل الإرسال.";
+        detailsEl.focus();
+        return;
+      }
       if (!tg || typeof tg.sendData !== "function") {
         status.textContent = "افتح هذه الصفحة من زر الدعم داخل البوت لإرسال البلاغ.";
         return;
       }
+      status.textContent = "";
       button.disabled = true;
       button.textContent = "⏳ جارٍ إرسال البلاغ";
       tg.sendData(JSON.stringify({
         action: "support_report",
-        reason: document.getElementById("reason").value,
-        details: document.getElementById("details").value.trim()
+        reason,
+        details
       }));
     });
   </script>
