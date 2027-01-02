@@ -188,6 +188,12 @@
     <p class="hint">اللوحة منفصلة عن إدارة الاشتراكات، وتشمل إحصاءات البحث بلا نتائج.</p>
   </section>
 
+  <section class="panel" aria-labelledby="active-users-title">
+    <h2 id="active-users-title">🟢 المتواجدون حالياً (<span id="active-users-count">0</span>)</h2>
+    <p class="hint">مستخدمون نشطون خلال آخر 15 دقيقة وقت فتح الصفحة.</p>
+    <div id="active-users-list" style="display:grid;gap:8px;margin-top:10px;" aria-live="polite"></div>
+  </section>
+
   <section class="panel" aria-labelledby="users-title">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
       <h2 id="users-title" style="margin:0;">👥 قائمة المستخدمين (<span id="users-count">0</span>)</h2>
@@ -326,7 +332,7 @@
         if (Array.isArray(uParsed)) {
           usersData = uParsed.map(item => {
             if (Array.isArray(item)) {
-              const [id, n, flags, jd] = item;
+              const [id, n, flags, jd, lastSeen] = item;
               const st = flags & 3;
               let joined = "";
               if (typeof jd === "string" && /^\d{6}$/.test(jd)) {
@@ -334,7 +340,15 @@
               } else if (typeof jd === "string") {
                 joined = jd;
               }
-              return { id, n, on: st === 1 ? 1 : 0, cp: st === 2 ? 1 : 0, tu: (flags & 4) ? 1 : 0, jd: joined };
+              return {
+                id,
+                n,
+                on: st === 1 ? 1 : 0,
+                cp: st === 2 ? 1 : 0,
+                tu: (flags & 4) ? 1 : 0,
+                jd: joined,
+                lastSeen: Number(lastSeen) || 0
+              };
             }
             return item;
           });
@@ -344,6 +358,8 @@
 
     const usersCountEl = document.getElementById("users-count");
     const usersListEl = document.getElementById("users-list");
+    const activeUsersCountEl = document.getElementById("active-users-count");
+    const activeUsersListEl = document.getElementById("active-users-list");
     const actUserSelect = document.getElementById("act-user");
     const actUnifiedPlan = document.getElementById("act-unified-plan");
     const actTotalEl = document.getElementById("act-total-price");
@@ -353,6 +369,42 @@
     const prPauseBtn = document.getElementById("pr-pause");
     const prResumeBtn = document.getElementById("pr-resume");
     const prStatus = document.getElementById("pr-status");
+
+    function renderActiveUsers() {
+      if (!activeUsersCountEl || !activeUsersListEl) return;
+      const now = Date.now() / 1000;
+      const activeUsers = usersData
+        .filter(user => Number(user.lastSeen) > 0 && now - Number(user.lastSeen) <= 900)
+        .sort((a, b) => Number(b.lastSeen) - Number(a.lastSeen));
+      activeUsersCountEl.textContent = String(activeUsers.length);
+      activeUsersListEl.replaceChildren();
+
+      if (!activeUsers.length) {
+        const empty = document.createElement("p");
+        empty.className = "hint";
+        empty.textContent = "لا يوجد مستخدمون نشطون خلال آخر 15 دقيقة.";
+        activeUsersListEl.appendChild(empty);
+        return;
+      }
+
+      for (const user of activeUsers) {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid #252830;border-radius:10px;background:#0f1115;";
+        const identity = document.createElement("strong");
+        identity.textContent = `${user.n || user.id} — ID: ${user.id}`;
+        const elapsedMinutes = Math.floor(Math.max(0, now - Number(user.lastSeen)) / 60);
+        const activity = document.createElement("span");
+        activity.className = "hint";
+        activity.textContent = elapsedMinutes < 1
+          ? "نشط الآن"
+          : `آخر نشاط منذ ${elapsedMinutes} دقيقة`;
+        row.append(identity, activity);
+        activeUsersListEl.appendChild(row);
+      }
+    }
+
+    renderActiveUsers();
+    window.setInterval(renderActiveUsers, 60000);
 
     if (usersCountEl) usersCountEl.textContent = String(totalUsersParam > 0 ? totalUsersParam : usersData.length);
     if (usersListEl) {
